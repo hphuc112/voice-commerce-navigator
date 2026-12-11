@@ -1,157 +1,87 @@
-// js/cart.js
+// Cart page: numbered line items with quantity steppers, and the order summary
 
-const STORAGE_KEY = STORAGE_KEYS.cartItems;
+const cartLayout = document.querySelector("[data-cart-layout]");
+const itemsContainer = document.querySelector("[data-cart-items]");
+const summaryContainer = document.querySelector("[data-cart-summary]");
+const emptyState = document.querySelector("[data-cart-empty]");
+const cartLede = document.querySelector("[data-cart-lede]");
+const { formatPrice } = CartStore;
 
-// Utility to read/write cart
-function getCartItems() {
-  return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-}
-function setCartItems(items) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-}
-
-// DOM containers
-const itemsContainer = document.querySelector(".cart-items");
-const summaryContainer = document.querySelector(".cart-summary");
-
-// Main render function
 function renderCart() {
-  const cartItems = getCartItems();
-  itemsContainer.innerHTML = "";
-  summaryContainer.innerHTML = "";
+  const items = CartStore.items();
+  const isEmpty = items.length === 0;
 
-  if (cartItems.length === 0) {
-    itemsContainer.innerHTML = `<p class="empty">Your cart is empty.</p>`;
-    summaryContainer.innerHTML = `<p class="empty">Add items to your cart to see summary.</p>`;
-    // Sync cartCount = 0
-    // updateCartCountInStorage(0);
-    localStorage.setItem(STORAGE_KEYS.cartCount, 0);
-    return;
-  }
+  cartLayout.hidden = isEmpty;
+  emptyState.hidden = !isEmpty;
+  const count = CartStore.count(items);
+  cartLede.textContent = isEmpty
+    ? ""
+    : `${count} item${count === 1 ? "" : "s"} ready to check out.`;
+  if (isEmpty) return;
 
-  // ——— Render each cart item ———
-  cartItems.forEach((item) => {
-    const row = document.createElement("div");
-    row.className = "cart-item";
+  // Re-rendering replaces the buttons, so keep keyboard focus where it was
+  const focusKey = document.activeElement?.dataset?.focusKey;
 
-    // Image
-    const img = new Image();
-    img.className = "cart-item-img";
-    img.src = item.image; // JSON already holds "assets/products/…"
-    img.alt = item.name;
+  itemsContainer.replaceChildren(...items.map(createRow));
+  renderSummary(items);
 
-    // Details
-    const details = document.createElement("div");
-    details.className = "cart-item-details";
-    details.innerHTML = `
-      <div class="cart-item-name">${item.name}</div>
-      <div class="cart-item-price">$${(item.price * item.quantity).toFixed(
-        2
-      )}</div>
-    `;
+  if (focusKey) document.querySelector(`[data-focus-key="${focusKey}"]`)?.focus();
+}
 
-    // Actions: decrease, qty display, increase, delete
-    const actions = document.createElement("div");
-    actions.className = "cart-item-actions";
+function createRow(item, index) {
+  const row = document.createElement("article");
+  row.className = "cart-row";
+  row.innerHTML = `
+    <span class="cart-row-number" title="Item number">${index + 1}</span>
+    <div class="cart-row-media"><img alt="" /></div>
+    <div class="cart-row-info">
+      <h3 class="cart-row-name"></h3>
+      <p class="cart-row-unit">${formatPrice(item.price)} each</p>
+    </div>
+    <div class="stepper" role="group">
+      <button type="button" data-step="-1" data-focus-key="${item.id}:dec">${Icons.minus}</button>
+      <output>${item.quantity}</output>
+      <button type="button" data-step="1" data-focus-key="${item.id}:inc">${Icons.plus}</button>
+    </div>
+    <p class="cart-row-total">${formatPrice(item.price * item.quantity)}</p>
+    <button type="button" class="icon-btn is-danger cart-row-remove" data-remove>${Icons.trash}</button>`;
 
-    const btnDec = document.createElement("button");
-    btnDec.className = "qty-btn decrease";
-    btnDec.textContent = "−";
-    btnDec.addEventListener("click", () => changeQuantity(item.id, -1));
+  row.querySelector("img").src = item.image;
+  row.querySelector(".cart-row-name").textContent = item.name;
+  row.querySelector(".stepper").setAttribute("aria-label", `Quantity of ${item.name}`);
+  row.querySelector('[data-step="-1"]').setAttribute("aria-label", `Decrease ${item.name}`);
+  row.querySelector('[data-step="1"]').setAttribute("aria-label", `Increase ${item.name}`);
+  row.querySelector("[data-remove]").setAttribute("aria-label", `Remove ${item.name}`);
 
-    const qtySpan = document.createElement("span");
-    qtySpan.className = "item-qty";
-    qtySpan.textContent = item.quantity;
+  row.querySelectorAll("[data-step]").forEach((button) =>
+    button.addEventListener("click", () =>
+      CartStore.setQuantity(item.id, item.quantity + Number(button.dataset.step))
+    )
+  );
+  row
+    .querySelector("[data-remove]")
+    .addEventListener("click", () => CartStore.remove(item.id));
 
-    const btnInc = document.createElement("button");
-    btnInc.className = "qty-btn increase";
-    btnInc.textContent = "+";
-    btnInc.addEventListener("click", () => changeQuantity(item.id, +1));
+  return row;
+}
 
-    const btnDel = document.createElement("button");
-    btnDel.className = "delete-btn";
-    btnDel.textContent = "Delete";
-    btnDel.addEventListener("click", () => removeItem(item.id));
-
-    actions.append(btnDec, qtySpan, btnInc, btnDel);
-
-    row.append(img, details, actions);
-    itemsContainer.appendChild(row);
-  });
-
-  // ——— Render summary ———
-  const totalQty = cartItems.reduce((sum, i) => sum + i.quantity, 0);
-  const totalPrice = cartItems
-    .reduce((sum, i) => sum + i.price * i.quantity, 0)
-    .toFixed(2);
-
+function renderSummary(items) {
+  const total = CartStore.total(items);
   summaryContainer.innerHTML = `
-    <h3>Order Summary</h3>
-    <div>Total Items: <strong>${totalQty}</strong></div>
-    <div class="total">Total Price: $${totalPrice}</div>
-    <button class="clear-cart-btn">Clear Cart</button>
-    <button class="proceed-button">Proceed to Checkout</button>
-  `;
+    <h2 class="summary-title">Order summary</h2>
+    <dl class="summary-lines">
+      <div><dt>Items</dt><dd>${CartStore.count(items)}</dd></div>
+      <div><dt>Subtotal</dt><dd>${formatPrice(total)}</dd></div>
+      <div><dt>Shipping</dt><dd class="text-accent">Free</dd></div>
+    </dl>
+    <p class="summary-total"><span>Total</span><strong>${formatPrice(total)}</strong></p>
+    <a class="btn btn-primary btn-lg btn-block" href="checkout.html">Checkout${Icons.arrowRight}</a>
+    <button type="button" class="btn btn-ghost btn-block" data-clear>Clear cart</button>`;
 
-  // Hook up clear cart button
   summaryContainer
-    .querySelector(".clear-cart-btn")
-    .addEventListener("click", clearCart);
-
-  // Hook up proceed to checkout button
-  summaryContainer
-    .querySelector(".proceed-button")
-    .addEventListener("click", proceedToCheckout);
+    .querySelector("[data-clear]")
+    .addEventListener("click", () => CartStore.clear());
 }
 
-// Increase or decrease quantity (delta = ±1)
-function changeQuantity(productId, delta) {
-  const items = getCartItems();
-  const idx = items.findIndex((i) => i.id === productId);
-  if (idx === -1) return;
-
-  items[idx].quantity += delta;
-  if (items[idx].quantity < 1) {
-    // Remove if goes below 1
-    items.splice(idx, 1);
-  }
-  setCartItems(items);
-  updateCartCount();
-  renderCart();
-}
-
-// Remove an item entirely
-function removeItem(productId) {
-  let items = getCartItems();
-  items = items.filter((i) => i.id !== productId);
-  setCartItems(items);
-  updateCartCount();
-  renderCart();
-}
-
-// Clear the whole cart
-function clearCart() {
-  localStorage.removeItem(STORAGE_KEY);
-  localStorage.setItem(STORAGE_KEYS.cartCount, 0);
-  renderCart();
-}
-
-// Initial render
-document.addEventListener("DOMContentLoaded", renderCart);
-
-function updateCartCount() {
-  const cartItems = getCartItems();
-  const totalQty = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  localStorage.setItem(STORAGE_KEYS.cartCount, totalQty);
-}
-
-// Add this new function here:
-function proceedToCheckout() {
-  const cartItems = getCartItems();
-  if (cartItems.length === 0) {
-    alert("Your cart is empty!");
-    return;
-  }
-  // Redirect to checkout page
-  window.location.href = "checkout.html";
-}
+CartStore.subscribe(renderCart);
+renderCart();

@@ -3,56 +3,53 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cart & Checkout</title>
-
-    <!-- Google Fonts -->
+    <title>Cart · Voice Commerce Navigator</title>
+    <meta name="theme-color" content="#0a0a0a" />
+    <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Poppins:wght@600;700&display=swap"
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"
     />
-
-    <!-- Cart CSS -->
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/dock.css" />
     <link rel="stylesheet" href="css/cart.css" />
-    <link rel="stylesheet" href="css/voice.css" />
-    <link rel="icon" href="assets/images/Black-logo.png" />
+    <script src="js/storage-keys.js"></script>
+    <script src="js/page-protection.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/cart-store.js"></script>
   </head>
   <body>
-    <!-- Fixed Header -->
-    <header class="cart-header">
-      <div class="header-left">
-        <a href="index.html" class="home-link">Voice Commere Navigator</a>
-      </div>
-      <div class="header-center">
-        <h1>Cart &amp; Checkout</h1>
-      </div>
-      <div class="header-right">
-        <!-- placeholder for future icons -->
-      </div>
-    </header>
+    <script src="js/layout.js"></script>
 
-    <div>
-      <!-- Voice Toggle (fixed under the header) -->
-      <button id="toggleVoiceBtn" class="voice-toggle">Turn On Voice</button>
-      <!-- Transcript feedback -->
-      <div class="texts voice-panel" aria-live="polite"></div>
-    </div>
+    <main id="main" class="page">
+      <div class="container">
+        <header class="page-header">
+          <div>
+            <p class="eyebrow">Your bag</p>
+            <h1 class="page-title">Cart</h1>
+            <p class="page-lede" data-cart-lede></p>
+          </div>
+        </header>
 
-    <!-- Main Content -->
-    <main class="cart-main">
-      <h2>Review your order</h2>
-      <div class="cart-container">
-        <!-- Left: list of items -->
-        <section class="cart-items"></section>
-        <!-- Right: summary -->
-        <aside class="cart-summary"></aside>
+        <div class="cart-layout" data-cart-layout hidden>
+          <section class="cart-items" data-cart-items aria-label="Items in your cart"></section>
+          <aside class="cart-summary card" data-cart-summary aria-label="Order summary"></aside>
+        </div>
+
+        <div class="empty-state" data-cart-empty hidden>
+          <span class="empty-state-icon"><span data-icon="bag"></span></span>
+          <h2>Your cart is empty</h2>
+          <p>Say <q>show products</q>, or browse the catalog.</p>
+          <a class="btn btn-primary" href="products.html">Browse products</a>
+        </div>
       </div>
     </main>
 
-    <script src="js/storage-keys.js"></script>
     <script src="js/auth.js"></script>
-    <script src="js/page-protection.js"></script>
     <script src="js/voice-engine.js"></script>
     <script src="js/cart.js"></script>
   </body>
