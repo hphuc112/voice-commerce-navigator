@@ -3,79 +3,140 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Voice Commerce Navigator</title>
-    <link rel="stylesheet" href="css/style.css" />
-    <link rel="icon" href="assets/images/Black-logo.png" />
+    <title>Voice Commerce Navigator: shop with your voice</title>
+    <meta
+      name="description"
+      content="Browse, search, and fill your cart hands-free. A voice-first shopping prototype built on the Web Speech API."
+    />
+    <meta name="theme-color" content="#0a0a0a" />
+    <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/dock.css" />
+    <link rel="stylesheet" href="css/home.css" />
+    <script src="js/storage-keys.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/cart-store.js"></script>
   </head>
   <body>
-    <header>
-      <!-- Header left: Toggle button for voice recognition -->
-      <div class="header-left">
-        <div>
-          <!-- <a href="index.html">
-            <img
-              src="assets/images/micro-logo-blue.png"
-              alt="Logo"
-              class="logo"
-            />
-          </a> -->
-        </div>
-        <button id="toggleVoiceBtn">Turn On Voice</button>
-      </div>
+    <script src="js/layout.js"></script>
 
-      <!-- Header center: Brand title -->
-      <div class="header-center">
-        <h1 class="brand-title">Voice Commerce Navigator</h1>
-      </div>
-
-      <!-- Header right: Navigation links -->
-      <div class="header-right">
-        <nav>
-          <!-- <a href="index.html">Home</a> -->
-          <a href="products.html">Products</a>
-          <a href="cart.html">Cart</a>
-          <a href="help.html" class="help-link">Help</a>
-        </nav>
-      </div>
-    </header>
-
-    <!-- Main content -->
-    <main>
+    <main id="main">
       <section class="hero">
-        <h2>Experience Shopping with Voice Commands</h2>
-        <p>
-          Navigate naturally with voice - try saying "Show Products", "Open My
-          Cart", or "Help"
-        </p>
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">Voice-first shopping · Thesis project</p>
+            <h1 class="hero-title">
+              Shop with your <span class="text-accent">voice</span>.
+            </h1>
+            <p class="hero-lede">
+              Browse, search, and fill your cart hands-free. Tap the mic and
+              talk. It runs in your browser on the Web Speech API, with nothing
+              to install.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary btn-lg" data-start-voice>
+                <span data-icon="mic"></span>Start talking
+              </button>
+              <a class="btn btn-secondary btn-lg" href="products.html">Browse products</a>
+            </div>
+            <p class="hero-note">
+              Works best in Chrome or Edge. Press <kbd class="kbd">Space</kbd>
+              anytime to talk.
+            </p>
+          </div>
+
+          <div class="demo-card" data-demo aria-hidden="true">
+            <div class="demo-top">
+              <span class="demo-live">Live demo</span>
+              <span data-demo-count>1 / 4</span>
+            </div>
+            <div class="demo-wave" data-demo-wave></div>
+            <p class="demo-said" data-demo-said></p>
+            <p class="demo-reply" data-demo-reply>
+              <span data-icon="check"></span><span data-demo-reply-text></span>
+            </p>
+            <div class="demo-steps" data-demo-steps></div>
+          </div>
+        </div>
       </section>
 
-      <!-- Container for voice recognition output -->
-      <section class="voice-feedback">
-        <div class="texts" aria-live="polite"></div>
+      <section class="container stats" aria-label="Study results">
+        <div class="stat">
+          <p class="stat-value">52<span class="text-accent">%</span></p>
+          <p class="stat-label">
+            faster task completion than mouse and keyboard in the usability
+            study
+          </p>
+        </div>
+        <div class="stat">
+          <p class="stat-value">50</p>
+          <p class="stat-label">participants tested the prototype on real shopping tasks</p>
+        </div>
+        <div class="stat">
+          <p class="stat-value">0</p>
+          <p class="stat-label">plugins or installs. Speech recognition runs in the browser</p>
+        </div>
+      </section>
+
+      <section class="container section" aria-labelledby="how-title">
+        <p class="eyebrow">How it works</p>
+        <h2 class="section-title" id="how-title">Three steps, no clicks required.</h2>
+        <ol class="steps" role="list">
+          <li class="step card">
+            <span class="step-num">01</span>
+            <h3>Turn on the mic</h3>
+            <p>Tap the orb at the bottom of any page, or press Space.</p>
+          </li>
+          <li class="step card">
+            <span class="step-num">02</span>
+            <h3>Say what you want</h3>
+            <p>
+              <q>Search for shoes</q>, <q>add 2 quantity 3</q>,
+              <q>go to my cart</q>. Every product has a number you can say.
+            </p>
+          </li>
+          <li class="step card">
+            <span class="step-num">03</span>
+            <h3>Watch it happen</h3>
+            <p>
+              The caption bar shows what it heard and what it did. Voice stays
+              on as you move between pages.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="container" aria-labelledby="try-title">
+        <div class="cta-band card">
+          <div>
+            <p class="eyebrow">Try saying</p>
+            <h2 class="section-title" id="try-title">Things you can say</h2>
+            <div class="chip-row say-row">
+              <span class="chip chip-say">show products</span>
+              <span class="chip chip-say">search for blender</span>
+              <span class="chip chip-say">add 1 quantity 2</span>
+              <span class="chip chip-say">adding product number three</span>
+              <span class="chip chip-say">what's in my cart</span>
+              <span class="chip chip-say">what can I say</span>
+            </div>
+          </div>
+          <a class="btn btn-primary btn-lg" href="help.html">
+            See every command<span data-icon="arrowRight"></span>
+          </a>
+        </div>
       </section>
     </main>
 
-    <footer>
-      <p>Voice Commerce Navigator</p>
-    </footer>
-
-    <script src="js/storage-keys.js"></script>
     <script src="js/auth.js"></script>
-    <script>
-      // Check login status and update UI
-      const currentUser = auth.getCurrentUser();
-      if (currentUser) {
-        // Show user content
-        document
-          .querySelectorAll(".user-only")
-          .forEach((el) => (el.style.display = "block"));
-        document
-          .querySelectorAll(".guest-only")
-          .forEach((el) => (el.style.display = "none"));
-        // Add user menu to navigation
-        // (see example in usage_examples.html)
-      }
-    </script>
     <script src="js/voice-engine.js"></script>
+    <script src="js/home.js"></script>
   </body>
 </html>
