@@ -3,365 +3,160 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Help Center - Voice Commerce Navigator</title>
-    <link rel="stylesheet" href="css/style.css" />
-    <link rel="stylesheet" href="css/products.css" />
+    <title>What can I say? · Voice Commerce Navigator</title>
+    <meta name="theme-color" content="#0a0a0a" />
+    <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/dock.css" />
     <link rel="stylesheet" href="css/help.css" />
-    <link rel="stylesheet" href="css/voice.css" />
-    <link rel="icon" href="assets/images/Black-logo.png" />
+    <script src="js/storage-keys.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/cart-store.js"></script>
   </head>
   <body>
-    <header>
-      <div class="header-left">
-        <div></div>
-      </div>
-      <div class="header-right">
-        <nav>
-          <a href="index.html">Home</a>
-          <a href="products.html">Products</a>
-          <a href="cart.html">Cart</a>
-          <a href="help.html" class="help-link">Help</a>
-        </nav>
-      </div>
-    </header>
+    <script src="js/layout.js"></script>
 
-    <div>
-      <!-- Voice Toggle (fixed under the header) -->
-      <button id="toggleVoiceBtn" class="voice-toggle">Turn On Voice</button>
-      <!-- Transcript feedback -->
-      <div class="texts voice-panel" aria-live="polite"></div>
-    </div>
-
-    <main class="help-main">
-      <h1>Voice Commerce Help Center</h1>
-
-      <section class="help-section">
-        <div class="help-card">
-          <h1>How to Use Voice Commands</h1>
-          <p>
-            Click the <strong>"Turn On Voice"</strong> button to start voice
-            control. The system will listen for your commands and respond
-            accordingly.
+    <main id="main" class="page">
+      <div class="container container-narrow">
+        <header class="help-hero">
+          <p class="eyebrow">Help</p>
+          <h1 class="page-title">What can I say?</h1>
+          <p class="page-lede">
+            Tap the orb at the bottom of the screen or press
+            <kbd class="kbd">Space</kbd>, then speak naturally. The caption bar
+            shows what was heard and what happened.
           </p>
-          <div class="command-example">
-            <span class="command-badge">Quick Start:</span>
-            Click "Turn On Voice" → Say "show products" → Browse items with
-            voice commands
+        </header>
+
+        <ol class="quick-start" role="list">
+          <li class="card">
+            <span class="step-num">01</span>
+            <p><strong>Tap the mic</strong> and allow microphone access the first time.</p>
+          </li>
+          <li class="card">
+            <span class="step-num">02</span>
+            <p><strong>Say a command</strong>, like <q>show products</q>.</p>
+          </li>
+          <li class="card">
+            <span class="step-num">03</span>
+            <p><strong>Keep talking.</strong> Voice stays on as you move between pages.</p>
+          </li>
+        </ol>
+
+        <section class="help-section" aria-labelledby="anywhere-title">
+          <div class="help-section-head">
+            <h2 class="section-title" id="anywhere-title">Anywhere</h2>
+            <p class="section-lede">Work on every page. Click an example to try it.</p>
           </div>
-          <div class="command-example">
-            <span class="command-badge">Browser Requirements:</span>
-            Chrome/Edge recommended, Microphone permissions
+          <div class="command-grid" data-global-commands></div>
+        </section>
+
+        <section class="help-section" aria-labelledby="products-title">
+          <div class="help-section-head">
+            <h2 class="section-title" id="products-title">On the products page</h2>
+            <p class="section-lede">
+              Products are numbered by their position on screen. Numbers update
+              when you search, so always say the number you see.
+            </p>
           </div>
-        </div>
-      </section>
-
-      <section class="help-section">
-        <h2>Navigation Commands</h2>
-
-        <div class="command-category">
-          <h3>Products Page Navigation</h3>
-          <ul class="command-list">
-            <li>"show products" • "open products" • "products"</li>
-            <li>"product page" • "go to products" • "view products"</li>
-            <li>"see products" • "browse products" • "show me products"</li>
-            <li>
-              "take me to products" • "where are products" • "product list"
-            </li>
-            <li>"items list" • "view items" • "show items"</li>
-            <li>"what do you sell" • "show catalog" • "view catalog"</li>
-          </ul>
-        </div>
-
-        <div class="command-category">
-          <h3>Cart Page Navigation</h3>
-          <ul class="command-list">
-            <li>"cart" • "my cart" • "view cart" • "open cart"</li>
-            <li>"shopping cart" • "go to cart" • "show cart"</li>
-            <li>"see my cart" • "browse cart" • "where is my cart"</li>
-            <li>"shopping bag" • "view my items" • "what's in my cart"</li>
-            <li>"checkout" • "review cart"</li>
-          </ul>
-        </div>
-
-        <div class="command-category">
-          <h3>Home Page Navigation</h3>
-          <ul class="command-list">
-            <li>"home" • "main page" • "go home" • "index"</li>
-            <li>"return home" • "back to home" • "start over"</li>
-            <li>"main menu" • "home screen" • "homepage"</li>
-            <li>"go to main" • "take me home"</li>
-          </ul>
-        </div>
-
-        <div class="command-category">
-          <h3>Help &amp; Account (Any Page)</h3>
-          <ul class="command-list">
-            <li>"help" • "what can I say" • "show commands"</li>
-            <li>"log out" • "sign out"</li>
-            <li>"clear" (clears the voice transcript)</li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="help-section">
-        <h2>Shopping Commands (Products Page Only)</h2>
-
-        <div class="command-category">
-          <h3>Search Products</h3>
-          <div class="command-example">
-            <span class="command-badge">Format:</span>
-            "search for [product name]"
+          <div class="command-grid">
+            <article class="command-card card">
+              <h3>Search</h3>
+              <p>Filter by name or keyword.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">search for shoes</span>
+                <span class="chip chip-say">search for blender</span>
+              </div>
+            </article>
+            <article class="command-card card">
+              <h3>Add by number (short)</h3>
+              <p>Product number, then quantity from 1 to 5.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">a1q2</span>
+                <span class="chip chip-say">add 3 quantity 1</span>
+              </div>
+            </article>
+            <article class="command-card card">
+              <h3>Add by number (natural)</h3>
+              <p>Numbers can be digits or words, one to ten. Quantity defaults to 1.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">adding product number two</span>
+                <span class="chip chip-say">adding product number five quantity three</span>
+              </div>
+            </article>
+            <article class="command-card card">
+              <h3>Reset and close</h3>
+              <p>Clear the search, or close the cart preview after adding.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">show all</span>
+                <span class="chip chip-say">close cart</span>
+              </div>
+            </article>
           </div>
-          <ul class="command-list">
-            <li>"search for laptop" • "search for phone"</li>
-            <li>"search for headphones" • "search for [any product]"</li>
-          </ul>
-        </div>
+        </section>
 
-        <div class="command-category">
-          <h3>Add Products to Cart - Method 1 (A1Q1 Format)</h3>
-          <div class="command-example">
-            <span class="command-badge">Format:</span>
-            "A[product_number]Q[quantity]" or "add [product_number] quantity
-            [quantity]"
+        <section class="help-section" aria-labelledby="tips-title">
+          <div class="help-section-head">
+            <h2 class="section-title" id="tips-title">Good to know</h2>
           </div>
-          <ul class="command-list">
-            <li>"A1Q1" (Add product 1, quantity 1)</li>
-            <li>"A2Q3" (Add product 2, quantity 3)</li>
-            <li>"add 1 quantity 2" • "add 3 quantity 1"</li>
+          <ul class="tips" role="list">
+            <li>Commands run when the browser marks your phrase as final, usually right after you pause.</li>
+            <li>Listening restarts by itself after silence. Tap the orb or press Space to stop.</li>
+            <li>The chips above the caption bar are suggestions for the current page. Click one to run it.</li>
+            <li>Say <q>clear</q> to reset the caption bar.</li>
           </ul>
-        </div>
+        </section>
 
-        <div class="command-category">
-          <h3>Add Products to Cart - Method 2 (Natural Language)</h3>
-          <div class="command-example">
-            <span class="command-badge">Format:</span>
-            "adding product number [number/word] quantity [number/word]"
+        <section class="help-section" aria-labelledby="trouble-title">
+          <div class="help-section-head">
+            <h2 class="section-title" id="trouble-title">Troubleshooting</h2>
           </div>
-          <h4>With Numbers:</h4>
-          <ul class="command-list">
-            <li>"adding product number 1"</li>
-            <li>"adding product number 2 quantity 3"</li>
-            <li>"adding product number 5 quantity 2"</li>
-          </ul>
-          <h4>With Words:</h4>
-          <ul class="command-list">
-            <li>"adding product number one"</li>
-            <li>"adding product number two quantity three"</li>
-            <li>"adding product number five quantity two"</li>
-          </ul>
-          <div class="command-example">
-            <span class="command-badge">Supported Number Words:</span>
-            one, two, three, four, five, six, seven, eight, nine, ten
+          <div class="faq">
+            <details>
+              <summary>The mic button is greyed out</summary>
+              <p>
+                Your browser doesn't support the Web Speech API. Use Chrome or
+                Edge on desktop. The suggestion chips still work in any browser.
+              </p>
+            </details>
+            <details>
+              <summary>It says microphone access is blocked</summary>
+              <p>
+                Click the lock icon in the address bar, allow the microphone for
+                this site, then reload. Speech recognition only works on
+                <code>https://</code> or <code>http://localhost</code>.
+              </p>
+            </details>
+            <details>
+              <summary>It hears me, but nothing happens</summary>
+              <p>
+                Check the caption bar: if it shows <q>No command matched</q>, try
+                one of the phrasings on this page. Product commands only work on
+                the products page.
+              </p>
+            </details>
+            <details>
+              <summary>Adding a product fails</summary>
+              <p>
+                Use a number that's currently on screen and a quantity from 1 to
+                5. After a search, numbering starts again at 1.
+              </p>
+            </details>
           </div>
-        </div>
-      </section>
-
-      <section class="help-section">
-        <h2>Quick Reference</h2>
-        <div class="command-cheatsheet">
-          <h3>Voice Command Cheat Sheet</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Action</th>
-                <th>Command Examples</th>
-                <th>Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Navigate to Products</td>
-                <td>"show products", "view catalog"</td>
-                <td>Multiple variations available</td>
-              </tr>
-              <tr>
-                <td>Navigate to Cart</td>
-                <td>"cart", "view cart", "checkout"</td>
-                <td>Stops voice recognition</td>
-              </tr>
-              <tr>
-                <td>Navigate to Home</td>
-                <td>"home", "go home", "start over"</td>
-                <td>Returns to main page</td>
-              </tr>
-              <tr>
-                <td>Search Products</td>
-                <td>"search for headphones"</td>
-                <td>Products page only</td>
-              </tr>
-              <tr>
-                <td>Add Item (Short)</td>
-                <td>"A1Q1", "A5Q2"</td>
-                <td>Quick format</td>
-              </tr>
-              <tr>
-                <td>Add Item (Natural)</td>
-                <td>"adding product number five quantity two"</td>
-                <td>Supports word numbers</td>
-              </tr>
-              <tr>
-                <td>Clear Display</td>
-                <td>"clear"</td>
-                <td>Any page</td>
-              </tr>
-              <tr>
-                <td>Help / Log Out</td>
-                <td>"what can I say", "log out"</td>
-                <td>Any page</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="help-section">
-        <h2>System Information</h2>
-
-        <div class="command-category">
-          <h3>Product Numbering</h3>
-          <ul class="command-list">
-            <li>
-              Products are numbered 1-10 based on their visual position on the
-              page
-            </li>
-            <li>Each product card shows its number in the top-left corner</li>
-            <li>Numbers update dynamically when you filter/search products</li>
-          </ul>
-        </div>
-
-        <div class="command-category">
-          <h3>Quantity Limits</h3>
-          <ul class="command-list">
-            <li>Minimum quantity: 1</li>
-            <li>Maximum quantity: 5</li>
-            <li>
-              Both numeric (1, 2, 3) and word forms (one, two, three) are
-              supported
-            </li>
-          </ul>
-        </div>
-
-        <div class="command-category">
-          <h3>Voice Recognition Behavior</h3>
-          <ul class="command-list">
-            <li>
-              Commands are processed only when speech recognition marks them as
-              "final"
-            </li>
-            <li>Each phrase is handled once, so commands are never repeated</li>
-            <li>Navigation commands stop voice recognition automatically</li>
-            <li>
-              Listening restarts automatically after silence until you turn
-              voice off
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="help-section">
-        <h2>Recommended Test Sequence</h2>
-        <div class="command-category">
-          <h3>Step-by-Step Testing</h3>
-          <div class="command-example">
-            <span class="command-badge">1. Start with Navigation:</span>
-            "Turn On Voice" → "show products" → "go to cart" → "go home"
-          </div>
-          <div class="command-example">
-            <span class="command-badge">2. Test Search:</span>
-            On products page: "search for [item name]"
-          </div>
-          <div class="command-example">
-            <span class="command-badge">3. Test Adding Items:</span>
-            "A3Q2"
-          </div>
-          <div class="command-example">
-            <span class="command-badge">4. Test Word Numbers:</span>
-            "adding product number five quantity two"
-          </div>
-          <div class="command-example">
-            <span class="command-badge">5. Test Error Handling:</span>
-            Try invalid product numbers or invalid quantities (0, 11,...)
-          </div>
-        </div>
-      </section>
-
-      <section class="interactive-demo">
-        <h3>Try It Out</h3>
-        <button id="tryCommand">Start Voice Demo</button>
-        <div id="demoFeedback"></div>
-      </section>
-
-      <section class="help-section troubleshooting">
-        <h2>Troubleshooting</h2>
-        <div class="help-card">
-          <h3>Common Issues</h3>
-          <p><strong>Voice not working:</strong></p>
-          <ul>
-            <li>Ensure microphone access is allowed in your browser</li>
-            <li>Use Chrome or Edge browser for best compatibility</li>
-            <li>Speak clearly in a quiet environment</li>
-            <li>Make sure you're on HTTPS for production use</li>
-          </ul>
-
-          <p><strong>Commands not recognized:</strong></p>
-          <ul>
-            <li>
-              Wait for the system to finish processing before speaking again
-            </li>
-            <li>Use exact command phrases from the reference above</li>
-            <li>
-              Check that you're on the correct page (some commands work only on
-              specific pages)
-            </li>
-            <li>Try the alternative command variations listed</li>
-          </ul>
-
-          <p><strong>Adding items not working:</strong></p>
-          <ul>
-            <li>Ensure you're on the products page</li>
-            <li>Try product numbers 1-5</li>
-            <li>Try quantities 1-5</li>
-            <li>Try both numeric and word formats</li>
-          </ul>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
 
-    <footer>
-      <p>Voice Commerce Navigator</p>
-    </footer>
-
-    <script src="js/storage-keys.js"></script>
     <script src="js/auth.js"></script>
-    <script>
-      // Check login status and update UI
-      const currentUser = auth.getCurrentUser();
-      if (currentUser) {
-        // Show user content
-        document
-          .querySelectorAll(".user-only")
-          .forEach((el) => (el.style.display = "block"));
-        document
-          .querySelectorAll(".guest-only")
-          .forEach((el) => (el.style.display = "none"));
-        // Add user menu to navigation
-        // (see example in usage_examples.html)
-      }
-    </script>
     <script src="js/voice-engine.js"></script>
-    <script>
-      document.getElementById("tryCommand").addEventListener("click", () => {
-        const feedback = document.getElementById("demoFeedback");
-        if (!Voice.available) {
-          feedback.textContent =
-            "Speech recognition is not supported in this browser. Please use Chrome or Edge.";
-          return;
-        }
-        Voice.start();
-        feedback.textContent =
-          'Listening... Try saying "show products" or "go to my cart". What you say appears in the voice panel on the left.';
-      });
-    </script>
+    <script src="js/help.js"></script>
   </body>
 </html>
