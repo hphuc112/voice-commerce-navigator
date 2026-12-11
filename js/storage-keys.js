@@ -5,5 +5,6 @@ const STORAGE_KEYS = Object.freeze({
   currentUser: "vcn2_currentUser",
   returnUrl: "vcn2_returnUrl",
   cartItems: "vcn2_cartItems",
-  cartCount: "vcn2_cartCount",
+  lastOrder: "vcn2_lastOrder",
+  voiceResume: "vcn2_voiceResume",
 });

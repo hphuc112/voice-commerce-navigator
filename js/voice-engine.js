@@ -1,16 +1,18 @@
-// Shared voice engine: owns the page's single SpeechRecognition instance.
+// Shared voice engine: owns the page's single SpeechRecognition instance and
+// drives the assistant dock that layout.js renders.
 //
-// Pages add their own commands with Voice.register(). Page commands are always
-// tried before the global ones below, so a page can override e.g. "checkout".
-// On pages without #toggleVoiceBtn and .texts, Voice is a harmless no-op.
+// Pages add commands with Voice.register(). Page commands are always tried
+// before the global ones below, so a page can override e.g. "checkout".
+// Without the dock, Voice is a harmless no-op. Without speech support the mic
+// is disabled, but suggestion chips (and Voice.run) still execute commands.
 
 const Voice = (() => {
-  const button = document.getElementById("toggleVoiceBtn");
-  const transcriptBox = document.querySelector(".texts");
+  const dock = document.querySelector("[data-voice-dock]");
 
   const inert = {
     available: false,
     register() {},
+    run() {},
     reply() {},
     navigate(url) {
       window.location.href = url;
@@ -19,25 +21,19 @@ const Voice = (() => {
     stop() {},
     toggle() {},
     isListening: () => false,
+    commands: () => [],
   };
 
-  if (!button || !transcriptBox) return inert;
+  if (!dock) return inert;
 
-  const Recognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Recognition) {
-    button.disabled = true;
-    button.textContent = "Voice Unsupported";
-    reply(
-      "Your browser does not support speech recognition. Please use Chrome or Edge."
-    );
-    return inert;
-  }
+  const orb = dock.querySelector("[data-voice-toggle]");
+  const heardEl = dock.querySelector("[data-voice-heard]");
+  const replyEl = dock.querySelector("[data-voice-reply]");
+  const chipsEl = dock.querySelector("[data-voice-chips]");
 
-  const recognition = new Recognition();
-  recognition.lang = "en-US";
-  recognition.continuous = true;
-  recognition.interimResults = true;
+  const IDLE_PROMPT = "Tap the mic or press Space, then say a command.";
+  const MAX_CHIPS = 5;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const pageCommands = [];
   const globalCommands = [];
@@ -47,12 +43,49 @@ const Voice = (() => {
   // until the user turns voice off.
   let wantListening = false;
   let running = false;
+  // Listening was resumed after a voice navigation, without a click on this page
+  let resumedWithoutClick = false;
+
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognition = Recognition ? new Recognition() : null;
+
+  // ---------- Caption ----------
+
+  function showPrompt(text) {
+    heardEl.textContent = text;
+    heardEl.className = "dock-heard is-placeholder";
+  }
+
+  function showHeard(text, interim = false) {
+    heardEl.textContent = text;
+    heardEl.className = interim ? "dock-heard is-interim" : "dock-heard";
+  }
+
+  function reply(message, tone = "ok") {
+    replyEl.textContent = message;
+    replyEl.dataset.tone = tone;
+  }
+
+  function clearCaption() {
+    showPrompt(wantListening ? "Listening…" : IDLE_PROMPT);
+    reply("");
+  }
+
+  let flashTimer;
+  function flash(className) {
+    dock.classList.remove("is-understood", "is-missed");
+    void dock.offsetWidth; // restart the animation
+    dock.classList.add(className);
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => dock.classList.remove(className), 600);
+  }
 
   // ---------- Listening state ----------
 
   function start() {
+    if (!recognition) return;
     wantListening = true;
-    updateButton();
+    updateOrb();
     if (!running) {
       try {
         recognition.start();
@@ -60,107 +93,188 @@ const Voice = (() => {
         // InvalidStateError: already starting; the "start" event will follow.
       }
     }
+    startMeter();
   }
 
   function stop() {
+    if (!recognition) return;
     wantListening = false;
-    updateButton();
+    updateOrb();
     recognition.stop();
+    stopMeter();
   }
 
   function toggle() {
     wantListening ? stop() : start();
   }
 
-  function updateButton() {
-    button.textContent = wantListening ? "Turn Off Voice" : "Turn On Voice";
-    button.classList.toggle("listening", wantListening);
-    button.setAttribute("aria-pressed", String(wantListening));
-  }
-
-  recognition.addEventListener("start", () => {
-    running = true;
-  });
-
-  recognition.addEventListener("end", () => {
-    running = false;
-    if (wantListening) start();
-  });
-
-  recognition.addEventListener("error", (e) => {
-    const fatal = {
-      "not-allowed":
-        "Microphone access is blocked. Allow it in your browser's site settings, then try again.",
-      "service-not-allowed":
-        "Speech recognition isn't allowed here. Try Chrome or Edge over http://localhost or https.",
-      "audio-capture": "No microphone was found.",
-      network: "Speech recognition needs an internet connection.",
-    };
-    if (fatal[e.error]) {
-      wantListening = false;
-      updateButton();
-      reply(fatal[e.error]);
+  function updateOrb() {
+    dock.dataset.state = wantListening ? "listening" : "idle";
+    orb.setAttribute("aria-pressed", String(wantListening));
+    orb.setAttribute(
+      "aria-label",
+      wantListening ? "Turn off voice control" : "Turn on voice control"
+    );
+    if (heardEl.classList.contains("is-placeholder")) {
+      showPrompt(wantListening ? "Listening…" : IDLE_PROMPT);
     }
-    // "no-speech" and "aborted" are routine; the "end" handler restarts.
-  });
-
-  button.addEventListener("click", toggle);
-  updateButton();
-
-  // ---------- Transcript box ----------
-
-  function showHeard(text) {
-    const p = document.createElement("p");
-    p.textContent = text;
-    transcriptBox.replaceChildren(p);
   }
 
-  function reply(message) {
-    const p = document.createElement("p");
-    p.className = "replay";
-    p.textContent = message;
-    transcriptBox.appendChild(p);
-  }
+  // ---------- Live mic level for the orb ring ----------
+  // Optional: if the browser won't give us a second audio stream, the CSS
+  // pulse animation is used instead.
 
-  function clearTranscript() {
-    transcriptBox.replaceChildren();
-  }
+  const meter = { stream: null, context: null, frame: 0, starting: false };
 
-  // ---------- Results ----------
-
-  recognition.addEventListener("result", (e) => {
-    let interim = "";
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const result = e.results[i];
-      if (result.isFinal) {
-        handleFinal(result[0].transcript.trim());
-      } else {
-        interim += result[0].transcript;
+  async function startMeter() {
+    if (reducedMotion || meter.stream || meter.starting) return;
+    if (!navigator.mediaDevices?.getUserMedia) return;
+    meter.starting = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!wantListening) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
       }
-    }
-    if (interim.trim()) showHeard(interim.trim());
-  });
+      const context = new AudioContext();
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 256;
+      context.createMediaStreamSource(stream).connect(analyser);
+      const samples = new Uint8Array(analyser.fftSize);
 
-  function handleFinal(heard) {
+      meter.stream = stream;
+      meter.context = context;
+      dock.dataset.level = "";
+
+      const tick = () => {
+        analyser.getByteTimeDomainData(samples);
+        let sum = 0;
+        for (const sample of samples) {
+          const x = (sample - 128) / 128;
+          sum += x * x;
+        }
+        const level = Math.min(1, Math.sqrt(sum / samples.length) * 5);
+        orb.style.setProperty("--level", level.toFixed(3));
+        meter.frame = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (err) {
+      // Keep the CSS pulse fallback.
+    } finally {
+      meter.starting = false;
+    }
+  }
+
+  function stopMeter() {
+    cancelAnimationFrame(meter.frame);
+    meter.stream?.getTracks().forEach((track) => track.stop());
+    meter.context?.close();
+    meter.stream = null;
+    meter.context = null;
+    delete dock.dataset.level;
+    orb.style.setProperty("--level", 0);
+  }
+
+  // ---------- Recognition ----------
+
+  if (recognition) {
+    recognition.lang = "en-US";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.addEventListener("start", () => {
+      running = true;
+    });
+
+    recognition.addEventListener("end", () => {
+      running = false;
+      if (wantListening) start();
+    });
+
+    recognition.addEventListener("error", (e) => {
+      if (resumedWithoutClick && e.error === "not-allowed") {
+        // Some browsers need a click before listening again on a new page.
+        resumedWithoutClick = false;
+        wantListening = false;
+        updateOrb();
+        stopMeter();
+        showPrompt("Tap the mic to keep talking.");
+        return;
+      }
+
+      const fatal = {
+        "not-allowed":
+          "Microphone access is blocked. Allow it in your browser's site settings.",
+        "service-not-allowed":
+          "Speech recognition isn't allowed here. Try Chrome or Edge on localhost or https.",
+        "audio-capture": "No microphone was found.",
+        network: "Speech recognition needs an internet connection.",
+      };
+      if (fatal[e.error]) {
+        wantListening = false;
+        updateOrb();
+        stopMeter();
+        reply(fatal[e.error], "warn");
+      }
+      // "no-speech" and "aborted" are routine; the "end" handler restarts.
+    });
+
+    recognition.addEventListener("result", (e) => {
+      resumedWithoutClick = false;
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const result = e.results[i];
+        if (result.isFinal) {
+          run(result[0].transcript.trim());
+        } else {
+          interim += result[0].transcript;
+        }
+      }
+      if (interim.trim()) showHeard(interim.trim(), true);
+    });
+
+    orb.addEventListener("click", () => {
+      resumedWithoutClick = false;
+      toggle();
+    });
+
+    // Space toggles the mic, unless the user is typing or on a control
+    document.addEventListener("keydown", (e) => {
+      if (e.code !== "Space" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest?.("input, textarea, select, button, a, [contenteditable]")) return;
+      e.preventDefault();
+      resumedWithoutClick = false;
+      toggle();
+    });
+  }
+
+  // ---------- Matching ----------
+
+  // Runs a command from text, exactly as if it had been spoken
+  function run(heard) {
     const text = normalize(heard);
     if (!text) return;
     showHeard(heard);
 
-    const match =
-      bestMatch(pageCommands, text) || bestMatch(globalCommands, text);
+    const match = bestMatch(pageCommands, text) || bestMatch(globalCommands, text);
     if (!match) {
-      reply(`Sorry, I didn't catch a command. Say "help" to see what you can say.`);
+      flash("is-missed");
+      reply(`No command matched. Try "what can I say".`, "warn");
       return;
     }
 
+    reply("");
     const result = match.command.handler(match.groups, text);
+    const failed = Boolean(result?.error);
+    flash(failed ? "is-missed" : "is-understood");
     if (typeof result === "string") reply(result);
+    else if (result?.text) reply(result.text, failed ? "warn" : "ok");
   }
 
   function normalize(text) {
     return text
       .toLowerCase()
-      .replace(/[.,!?;:"]/g, "")
+      .replace(/[.,!?;:"“”]/g, "")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -196,8 +310,18 @@ const Voice = (() => {
     return longest ? { groups: [longest], score: longest.length } : null;
   }
 
-  function toCommand({ patterns = [], phrases = [], handler }) {
-    return { patterns, phrases: phrases.map(normalize), handler };
+  function toCommand({ patterns = [], phrases = [], handler, hint, title, description, examples, target, when }) {
+    return {
+      patterns,
+      phrases: phrases.map(normalize),
+      handler,
+      hint,
+      title,
+      description,
+      examples: examples ?? phrases.slice(0, 3),
+      target,
+      when,
+    };
   }
 
   /**
@@ -206,11 +330,52 @@ const Voice = (() => {
    * @param {RegExp[]} [command.patterns] tested against the lowercased,
    *   punctuation-free transcript; anchor them with ^ and $
    * @param {string[]} [command.phrases] matched as whole words anywhere in it
-   * @param {(groups: string[], text: string) => string | void} command.handler
-   *   may return a message to show in the transcript box
+   * @param {string} [command.hint] example shown as a suggestion chip; it
+   *   must itself match this command
+   * @param {(groups: string[], text: string) => string | {text: string, error?: boolean} | void} command.handler
+   *   may return a reply for the caption; { error: true } shows it as a miss
    */
   function register(command) {
     pageCommands.push(toCommand(command));
+    scheduleChips();
+  }
+
+  // Global commands with a title, for the help page
+  function commands() {
+    return globalCommands
+      .filter((command) => command.title)
+      .map(({ title, description, examples }) => ({ title, description, examples }));
+  }
+
+  // ---------- Suggestion chips ----------
+
+  let chipsQueued = false;
+  function scheduleChips() {
+    if (chipsQueued) return;
+    chipsQueued = true;
+    queueMicrotask(() => {
+      chipsQueued = false;
+      renderChips();
+    });
+  }
+
+  function renderChips() {
+    const hints = [...pageCommands, ...globalCommands]
+      .filter((c) => c.hint && c.target !== currentPage() && (!c.when || c.when()))
+      .slice(0, MAX_CHIPS)
+      .map((c) => c.hint);
+
+    chipsEl.replaceChildren(
+      ...hints.map((hint) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip chip-say";
+        chip.textContent = hint;
+        chip.title = "Run this command";
+        chip.addEventListener("click", () => run(hint));
+        return chip;
+      })
+    );
   }
 
   // ---------- Navigation ----------
@@ -219,13 +384,23 @@ const Voice = (() => {
     return window.location.pathname.split("/").pop() || "index.html";
   }
 
+  function isSignedIn() {
+    return Boolean(
+      localStorage.getItem(STORAGE_KEYS.currentUser) ||
+        sessionStorage.getItem(STORAGE_KEYS.currentUser)
+    );
+  }
+
+  // Keeps listening on the next page if the user was talking
   function navigate(url, label) {
     if (currentPage() === url) {
-      reply(`You're already on the ${label} page.`);
+      reply("You're already here.");
       return;
     }
+    const keepListening = wantListening;
     stop();
-    reply(`Opening the ${label} page...`);
+    if (keepListening) sessionStorage.setItem(STORAGE_KEYS.voiceResume, "1");
+    reply(`Opening ${label}…`);
     window.location.href = url;
   }
 
@@ -236,6 +411,11 @@ const Voice = (() => {
   }
 
   addGlobal({
+    title: "Go home",
+    description: "Back to the start page.",
+    examples: ["go home", "take me home", "start over"],
+    hint: "go home",
+    target: "index.html",
     phrases: [
       "home",
       "main page",
@@ -254,6 +434,11 @@ const Voice = (() => {
   });
 
   addGlobal({
+    title: "Browse products",
+    description: "Open the catalog, where every product has a number.",
+    examples: ["show products", "browse products", "what do you sell"],
+    hint: "show products",
+    target: "products.html",
     phrases: [
       "products",
       "show products",
@@ -278,6 +463,11 @@ const Voice = (() => {
   });
 
   addGlobal({
+    title: "Open your cart",
+    description: "Review items and check out.",
+    examples: ["go to my cart", "what's in my cart", "checkout"],
+    hint: "open my cart",
+    target: "cart.html",
     phrases: [
       "cart",
       "my cart",
@@ -295,10 +485,15 @@ const Voice = (() => {
       "checkout",
       "review cart",
     ],
-    handler: () => navigate("cart.html", "cart"),
+    handler: () => navigate("cart.html", "your cart"),
   });
 
   addGlobal({
+    title: "See every command",
+    description: "Open this help page.",
+    examples: ["what can I say", "help", "show commands"],
+    hint: "what can I say",
+    target: "help.html",
     phrases: [
       "help",
       "show help",
@@ -312,34 +507,56 @@ const Voice = (() => {
   });
 
   addGlobal({
+    title: "Sign out",
+    description: "Sign out of your account.",
+    examples: ["log out", "sign out"],
+    hint: "log out",
+    when: isSignedIn,
     phrases: ["log out", "logout", "log me out", "sign out", "sign me out"],
     handler: () => {
-      const signedIn =
-        localStorage.getItem(STORAGE_KEYS.currentUser) ||
-        sessionStorage.getItem(STORAGE_KEYS.currentUser);
-      if (!signedIn) return "You're not signed in.";
-
+      if (!isSignedIn()) return { error: true, text: "You're not signed in." };
       stop();
-      reply("Signing you out...");
-      if (window.pageProtection) window.pageProtection.logout();
-      else window.auth.logout();
+      reply("Signing you out…");
+      window.auth.logout();
     },
   });
 
   addGlobal({
-    patterns: [/^clear(?: the)?(?: screen| transcript| text)?$/],
-    handler: clearTranscript,
+    title: "Clear the caption",
+    description: "Reset what's shown in the voice bar.",
+    examples: ["clear"],
+    patterns: [/^clear(?: the)?(?: screen| transcript| text| caption)?$/],
+    handler: clearCaption,
   });
 
+  // ---------- Init ----------
+
+  showPrompt(IDLE_PROMPT);
+  scheduleChips();
+
+  if (!recognition) {
+    orb.disabled = true;
+    orb.setAttribute("aria-label", "Voice input needs Chrome or Edge");
+    orb.title = "Voice input needs Chrome or Edge";
+    dock.dataset.state = "unsupported";
+    showPrompt("Voice input needs Chrome or Edge. Tap a suggestion to try a command.");
+  } else if (sessionStorage.getItem(STORAGE_KEYS.voiceResume)) {
+    sessionStorage.removeItem(STORAGE_KEYS.voiceResume);
+    resumedWithoutClick = true;
+    start();
+  }
+
   return {
-    available: true,
+    available: Boolean(recognition),
     register,
+    run,
     reply,
     navigate,
     start,
     stop,
     toggle,
     isListening: () => wantListening,
+    commands,
   };
 })();
 

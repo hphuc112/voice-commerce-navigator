@@ -10,7 +10,9 @@ class AuthSystem {
 
   init() {
     // Check if user is already logged in
-    const savedUser = localStorage.getItem(STORAGE_KEYS.currentUser);
+    const savedUser =
+      localStorage.getItem(STORAGE_KEYS.currentUser) ||
+      sessionStorage.getItem(STORAGE_KEYS.currentUser);
     if (savedUser) {
       this.currentUser = JSON.parse(savedUser);
       this.updateUIForLoggedInUser();
@@ -24,7 +26,7 @@ class AuthSystem {
     // Login form
     const loginForm = document.getElementById("loginForm");
     if (loginForm) {
-      loginForm.addEventListener("submit", (e) => this.handleLogin(e));
+      loginForm.addEventListener("submit", (e) => this.handleLoginWithRedirect(e));
     }
 
     // Register form
@@ -203,11 +205,11 @@ class AuthSystem {
 
     if (password.length === 0) {
       text = "Enter password";
-      color = "#ddd";
+      color = "var(--text-faint)";
     } else if (password.length < 6) {
       strength = 25;
       text = "Too short";
-      color = "#ff4444";
+      color = "var(--danger)";
     } else {
       strength = 25;
       if (password.length >= 8) strength += 25;
@@ -216,16 +218,16 @@ class AuthSystem {
 
       if (strength <= 25) {
         text = "Weak";
-        color = "#ff4444";
+        color = "var(--danger)";
       } else if (strength <= 50) {
         text = "Fair";
-        color = "#ffa500";
+        color = "var(--warning)";
       } else if (strength <= 75) {
         text = "Good";
-        color = "#00aa00";
+        color = "var(--accent-hover)";
       } else {
         text = "Strong";
-        color = "#008800";
+        color = "var(--accent)";
       }
     }
 
@@ -247,9 +249,9 @@ class AuthSystem {
     }
 
     if (password === confirmPassword) {
-      confirmInput.style.borderColor = "#00aa00";
+      confirmInput.style.borderColor = "var(--accent)";
     } else {
-      confirmInput.style.borderColor = "#ff4444";
+      confirmInput.style.borderColor = "var(--danger)";
     }
   }
 
@@ -343,15 +345,6 @@ class AuthSystem {
   }
 }
 
-// Initialize authentication system
-const auth = new AuthSystem();
-
-// Create demo user for testing
-auth.createDemoUser();
-
-// Export for use in other files
-window.auth = auth;
-
 // Enhanced redirect logic for login success
 // Add this to your existing auth.js file
 
@@ -416,15 +409,6 @@ const originalInit = AuthSystem.prototype.init;
 AuthSystem.prototype.init = function () {
   originalInit.call(this);
   this.checkExistingLogin();
-
-  // Update login form handler if it exists
-  const loginForm = document.getElementById("loginForm");
-  if (loginForm) {
-    loginForm.removeEventListener("submit", this.handleLogin);
-    loginForm.addEventListener("submit", (e) =>
-      this.handleLoginWithRedirect(e)
-    );
-  }
 };
 
 // Demo user credentials helper
@@ -438,7 +422,7 @@ AuthSystem.prototype.fillDemoCredentials = function () {
 
     // Show helpful message
     this.showMessage(
-      'Demo credentials filled! Click "Sign In" to continue.',
+      'Demo credentials filled. Press "Sign in" to continue.',
       "info"
     );
   }
@@ -451,15 +435,13 @@ AuthSystem.prototype.addDemoButton = function () {
 
   const demoButton = document.createElement("button");
   demoButton.type = "button";
-  demoButton.className = "auth-btn secondary";
-  demoButton.textContent = "Try Demo Account";
-  demoButton.style.marginTop = "10px";
+  demoButton.className = "btn btn-secondary btn-lg btn-block";
+  demoButton.textContent = "Use demo account";
   demoButton.addEventListener("click", () => this.fillDemoCredentials());
 
-  // Insert before the submit button
   const submitButton = loginForm.querySelector('button[type="submit"]');
   if (submitButton) {
-    submitButton.parentNode.insertBefore(demoButton, submitButton);
+    submitButton.after(demoButton);
   }
 };
 
@@ -473,3 +455,8 @@ AuthSystem.prototype.setupEventListeners = function () {
     this.addDemoButton();
   }
 };
+
+// Created last: the prototype patches above must exist before init() runs
+const auth = new AuthSystem();
+auth.createDemoUser();
+window.auth = auth;
