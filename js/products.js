@@ -1,233 +1,6 @@
-// Voice Navigation + Voice Commerce on Products Page
-const toggleVoiceBtn = document.getElementById("toggleVoiceBtn");
-const texts = document.querySelector(".texts"); // optional feedback
-const searchInput = document.getElementById("searchInput");
-const numberWords = {
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  // six: 6,
-  // seven: 7,
-  // eight: 8,
-  // nine: 9,
-  // ten: 10,
-};
+// Products page: product grid, search, cart count, and page voice commands
 
-function parseSpokenNumber(input) {
-  // Convert "three" to 3 or keep numeric value
-  return numberWords[input.toLowerCase()] || parseInt(input, 10);
-}
-
-// Setup SpeechRecognition
-window.SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!window.SpeechRecognition) {
-  toggleVoiceBtn.disabled = true;
-  toggleVoiceBtn.textContent = "Voice Unsupported";
-} else {
-  const recognition = new SpeechRecognition();
-  recognition.continuous = true;
-  recognition.interimResults = false;
-
-  let isListening = false;
-  let lastCommand = "";
-  let debounceTimer;
-
-  // Start/Stop toggle
-  toggleVoiceBtn.addEventListener("click", () => {
-    if (isListening) recognition.stop();
-    else recognition.start();
-  });
-
-  recognition.addEventListener("start", () => {
-    isListening = true;
-    toggleVoiceBtn.textContent = "Turn Off Voice";
-  });
-  recognition.addEventListener("end", () => {
-    isListening = false;
-    toggleVoiceBtn.textContent = "Turn On Voice";
-    // If you want auto-restart, uncomment:
-    // if (isListening) recognition.start();
-  });
-
-  recognition.addEventListener("result", (e) => {
-    const transcript = Array.from(e.results)
-      .map((r) => r[0].transcript)
-      .join("")
-      .trim();
-
-    // Show what we heard
-    if (texts) {
-      texts.innerHTML = `<p>${transcript}</p>`;
-
-      // NEW: Clear command
-      if (lastCommand === "clear") {
-        if (texts) texts.innerHTML = "";
-        return;
-      }
-    }
-
-    // Only on final, and avoid repeats
-    if (e.results[e.results.length - 1].isFinal && transcript !== lastCommand) {
-      lastCommand = transcript.toLowerCase();
-
-      // 1. Navigation
-      if (lastCommand.includes("home")) {
-        recognition.stop();
-        window.location.href = "index.html";
-        return;
-      }
-      if (lastCommand.includes("cart")) {
-        recognition.stop();
-        window.location.href = "cart.html";
-        return;
-      }
-
-      // 2. Search: "search for <term>"
-      const searchMatch = lastCommand.match(/^search for (.+)$/);
-      if (searchMatch) {
-        const term = searchMatch[1];
-        searchInput.value = term;
-        searchInput.dispatchEvent(new Event("input")); // trigger your filter
-        if (texts) texts.innerHTML += `<p>Filtering for "${term}"</p>`;
-        return;
-      }
-
-      // NEW: A1Q1 style commands
-      const aqMatch = lastCommand.match(
-        /^(?:a|add)\s*(\d+)\s*(?:q|quantity)?\s*(\d+)$/i
-      );
-      if (aqMatch) {
-        const productNumber = parseInt(aqMatch[1], 10);
-        const qty = parseInt(aqMatch[2], 10) || 1;
-
-        // Get all visible products
-        const cards = Array.from(
-          document.querySelectorAll(
-            ".product-item:not([style*='display: none'])"
-          )
-        );
-
-        const card = cards[productNumber - 1];
-
-        if (card && qty >= 1 && qty <= 5) {
-          const productId = card.dataset.productId;
-          const select = card.querySelector(".quantity-select");
-          select.value = qty;
-
-          const product = {
-            id: productId,
-            name: card.querySelector(".product-name").textContent,
-            image: card.querySelector("img").src,
-            priceCents:
-              parseFloat(
-                card
-                  .querySelector(".product-price")
-                  .textContent.replace("$", "")
-              ) * 100,
-          };
-
-          addToCart(productId, qty, product);
-
-          if (texts) {
-            texts.innerHTML += `<p>Added ${qty} × Product ${productNumber}</p>`;
-          }
-        } else {
-          const totalProducts = cards.length;
-          if (texts) {
-            texts.innerHTML += `<p>Product ${productNumber} not found or Invalid quantities</p>`;
-          }
-        }
-        return;
-      }
-
-      // 3. Add to cart: "add <product name> quantity <n>"
-      //    Or just "add <product name>"
-
-      const addMatch = lastCommand.match(
-        /^adding product number (?:(\d+)|(one|two|three|four|five|six|seven|eight|nine|ten))(?:(?: quantity (?:(\d+)|(one|two|three|four|five))))?$/i
-      );
-
-      // 2. Create number word to digit mapper
-      const numberWords = {
-        one: 1,
-        two: 2,
-        three: 3,
-        four: 4,
-        five: 5,
-        six: 6,
-        seven: 7,
-        eight: 8,
-        nine: 9,
-        ten: 10,
-      };
-
-      // Case-insensitive
-      if (addMatch) {
-        // Extract product number (either digit or word)
-        const productNumberInput = addMatch[1] || addMatch[2];
-        const productNumber =
-          numberWords[productNumberInput.toLowerCase()] ||
-          parseInt(productNumberInput, 10);
-
-        // Extract quantity (default to 1)
-        const qtyInput = addMatch[3] || addMatch[4];
-        const qty = qtyInput
-          ? numberWords[qtyInput.toLowerCase()] || parseInt(qtyInput, 10)
-          : 1;
-        // Get all visible products (including filtered ones)
-        const cards = Array.from(
-          document.querySelectorAll(
-            ".product-item:not([style*='display: none'])"
-          )
-        );
-
-        // Find product by visible index
-        const card = cards[productNumber - 1]; // Convert to 0-based index
-
-        if (card && qty >= 1 && qty <= 5) {
-          const productId = card.dataset.productId;
-          const select = card.querySelector(".quantity-select");
-          select.value = qty;
-
-          // Get product data from card
-          const product = {
-            id: productId,
-            name: card.querySelector(".product-name").textContent,
-            image: card.querySelector("img").src,
-            priceCents:
-              parseFloat(
-                card
-                  .querySelector(".product-price")
-                  .textContent.replace("$", "")
-              ) * 100,
-          };
-
-          // Add to cart
-          addToCart(productId, qty, product);
-
-          // Visual feedback
-          card.classList.add("cart-pulse");
-          setTimeout(() => card.classList.remove("cart-pulse"), 2000);
-
-          if (texts)
-            texts.innerHTML += `<p>Added ${qty} × Product ${productNumber}</p>`;
-        } else {
-          const totalProducts = cards.length;
-          if (texts)
-            texts.innerHTML += `<p>Product ${productNumber} not found or Invalid quantities</p>`;
-        }
-        return;
-      }
-
-      // Reset debounce
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => (lastCommand = ""), 1000);
-    }
-  });
-}
+let catalog = [];
 
 // === Product Grid Generation ===
 fetch("./backend/products.json") // ① Adjust path to match your folder structure
@@ -236,6 +9,7 @@ fetch("./backend/products.json") // ① Adjust path to match your folder structu
     return res.json();
   })
   .then((products) => {
+    catalog = products;
     const productList = document.getElementById("productList");
     // Clear existing products
     productList.innerHTML = "";
@@ -244,7 +18,7 @@ fetch("./backend/products.json") // ① Adjust path to match your folder structu
       const card = document.createElement("div");
       card.className = "product-item";
       card.dataset.productId = product.id;
-      card.dataset.visibleIndex = index + 1; // Track visible position
+      card.dataset.keywords = product.keywords.join(" ");
 
       // Number badge
       const numberBadge = document.createElement("div");
@@ -256,10 +30,10 @@ fetch("./backend/products.json") // ① Adjust path to match your folder structu
       const imgWrapper = document.createElement("div");
       imgWrapper.className = "product-img-wrapper";
 
-      const img = new Image(); // same as document.createElement('img') :contentReference[oaicite:4]{index=4}
+      const img = new Image();
       img.className = "product-img";
-      img.src = product.image; // ② Use JSON’s image path directly :contentReference[oaicite:5]{index=5}
-      img.alt = product.name; // good alt text for accessibility :contentReference[oaicite:6]{index=6}
+      img.src = product.image;
+      img.alt = product.name;
 
       imgWrapper.appendChild(img);
       card.appendChild(imgWrapper);
@@ -292,8 +66,8 @@ fetch("./backend/products.json") // ① Adjust path to match your folder structu
       const btn = document.createElement("button");
       btn.className = "add-to-cart";
       btn.textContent = "Add to Cart";
-      btn.addEventListener("click", (e) =>
-        addToCart(product.id, +select.value, product, e)
+      btn.addEventListener("click", () =>
+        addToCart(product.id, +select.value, product)
       );
       controls.appendChild(btn);
 
@@ -307,12 +81,14 @@ fetch("./backend/products.json") // ① Adjust path to match your folder structu
   })
   .catch((err) => console.error("Error loading products:", err));
 
-// === Enhanced Search Function ===
-function initSearch(products) {
+// === Search ===
+// Badges are renumbered so the number on screen is the number to say.
+function initSearch() {
   const searchInput = document.getElementById("searchInput");
 
   searchInput.addEventListener("input", () => {
     const term = searchInput.value.trim().toLowerCase();
+    let visibleNumber = 0;
 
     document.querySelectorAll(".product-item").forEach((card) => {
       const searchContent = [
@@ -322,37 +98,48 @@ function initSearch(products) {
         .join(" ")
         .toLowerCase();
 
-      card.style.display = searchContent.includes(term) ? "" : "none";
+      const visible = searchContent.includes(term);
+      card.style.display = visible ? "" : "none";
+      if (visible) {
+        card.querySelector(".product-number").textContent = ++visibleNumber;
+      }
     });
   });
+}
+
+function getVisibleCards() {
+  return Array.from(document.querySelectorAll(".product-item")).filter(
+    (card) => card.style.display !== "none"
+  );
 }
 
 // === Cart Count Logic ===
 const cartCountElement = document.getElementById("cartCount");
 // Read initial count (default 0)
-let cartCount = parseInt(localStorage.getItem("cartCount"), 10) || 0;
+let cartCount = parseInt(localStorage.getItem(STORAGE_KEYS.cartCount), 10) || 0;
 updateCartCount(cartCount);
 
 function updateCartCount(count) {
   cartCount = count;
-  localStorage.setItem("cartCount", cartCount);
+  localStorage.setItem(STORAGE_KEYS.cartCount, cartCount);
   cartCountElement.textContent = cartCount;
 }
 
-// Listen for external changes to cartCount (from other pages/tabs)
+// Keep the count in sync when the cart changes in another tab
 window.addEventListener("storage", (e) => {
-  if (e.key === "cartCount") {
-    updateCartCount(parseInt(e.newValue, 10) || 0);
+  if (e.key === STORAGE_KEYS.cartItems || e.key === STORAGE_KEYS.cartCount) {
+    const items = JSON.parse(localStorage.getItem(STORAGE_KEYS.cartItems)) || [];
+    const newCount = items.reduce((sum, item) => sum + item.quantity, 0);
+    updateCartCount(newCount);
   }
 });
 
-// === Updated Add to Cart Function ===
+// === Add to Cart ===
 function addToCart(productId, quantity, product) {
-  // Remove event parameter since we're calling directly
   updateCartCount(cartCount + quantity);
 
-  const storageKey = "cartItems";
-  const existing = JSON.parse(localStorage.getItem(storageKey)) || [];
+  const existing =
+    JSON.parse(localStorage.getItem(STORAGE_KEYS.cartItems)) || [];
 
   const idx = existing.findIndex((item) => item.id === productId);
 
@@ -368,7 +155,7 @@ function addToCart(productId, quantity, product) {
     });
   }
 
-  localStorage.setItem(storageKey, JSON.stringify(existing));
+  localStorage.setItem(STORAGE_KEYS.cartItems, JSON.stringify(existing));
 
   // Visual feedback
   const card = document.querySelector(`[data-product-id="${productId}"]`);
@@ -378,16 +165,75 @@ function addToCart(productId, quantity, product) {
   }
 }
 
-// -------- Search with exactly word -----------
-// 1. Helper to escape regex metacharacters in the search term
-function escapeRegex(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // escape special chars :contentReference[oaicite:6]{index=6}
+// === Voice Commands ===
+const numberWords = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+};
+const spokenNumber = `(\\d+|${Object.keys(numberWords).join("|")})`;
+
+function parseSpokenNumber(input) {
+  return numberWords[input] ?? parseInt(input, 10);
 }
 
-window.addEventListener("storage", (e) => {
-  if (e.key === "cartItems" || e.key === "cartCount") {
-    const items = JSON.parse(localStorage.getItem("cartItems")) || [];
-    const newCount = items.reduce((sum, item) => sum + item.quantity, 0);
-    updateCartCount(newCount);
+// productNumber is the badge number of a currently visible product
+function addVisibleProduct(productNumber, qty) {
+  const cards = getVisibleCards();
+  const card = cards[productNumber - 1];
+
+  if (!card) {
+    return `There's no product ${productNumber} on screen (showing ${cards.length}).`;
   }
+  if (!(qty >= 1 && qty <= 5)) {
+    return "Quantity must be between 1 and 5.";
+  }
+
+  const product = catalog.find((p) => p.id === card.dataset.productId);
+  card.querySelector(".quantity-select").value = qty;
+  addToCart(product.id, qty, product);
+
+  card.classList.add("cart-pulse");
+  setTimeout(() => card.classList.remove("cart-pulse"), 2000);
+
+  return `Added ${qty} × ${product.name} to your cart.`;
+}
+
+// "search for headphones"
+Voice.register({
+  patterns: [/^search for (.+)$/],
+  handler: ([, term]) => {
+    const searchInput = document.getElementById("searchInput");
+    searchInput.value = term;
+    searchInput.dispatchEvent(new Event("input"));
+    return `Filtering for "${term}": ${getVisibleCards().length} products shown.`;
+  },
+});
+
+// "a1q2", "add 1 quantity 2"
+Voice.register({
+  patterns: [/^(?:a|add) ?(\d+) ?(?:q|quantity)? ?(\d+)$/],
+  handler: ([, product, qty]) =>
+    addVisibleProduct(parseInt(product, 10), parseInt(qty, 10)),
+});
+
+// "adding product number three", "adding product number 2 quantity four"
+Voice.register({
+  patterns: [
+    new RegExp(
+      `^adding product number ${spokenNumber}(?: quantity ${spokenNumber})?$`
+    ),
+  ],
+  handler: ([, product, qty]) =>
+    addVisibleProduct(
+      parseSpokenNumber(product),
+      qty ? parseSpokenNumber(qty) : 1
+    ),
 });

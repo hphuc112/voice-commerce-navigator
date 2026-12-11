@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Products - Voice-Activated E-Commerce</title>
     <link rel="stylesheet" href="css/products.css" />
+    <link rel="stylesheet" href="css/voice.css" />
     <link rel="icon" href="assets/images/Black-logo.png" />
   </head>
   <body>
@@ -35,7 +36,7 @@
       <!-- Voice Toggle (fixed under the header) -->
       <button id="toggleVoiceBtn" class="voice-toggle">Turn On Voice</button>
       <!--Transcript feedback -->
-      <div class="texts" aria-live="polite">Commands...</div>
+      <div class="texts voice-panel" aria-live="polite">Commands...</div>
     </div>
 
     <!-- Main Content: Product Listings -->
@@ -45,7 +46,7 @@
       <div class="product-list" id="productList"></div>
     </main>
 
-    <script src="js/products.js"></script>
+    <script src="js/storage-keys.js"></script>
     <script src="js/auth.js"></script>
     <script>
       // Check login status and update UI
@@ -62,7 +63,7 @@
         // (see example in usage_examples.html)
       }
     </script>
-    <script src="js/your-page-script.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/voice-engine.js"></script>
+    <script src="js/products.js"></script>
   </body>
 </html>

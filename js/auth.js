@@ -10,7 +10,7 @@ class AuthSystem {
 
   init() {
     // Check if user is already logged in
-    const savedUser = localStorage.getItem("vcn_currentUser");
+    const savedUser = localStorage.getItem(STORAGE_KEYS.currentUser);
     if (savedUser) {
       this.currentUser = JSON.parse(savedUser);
       this.updateUIForLoggedInUser();
@@ -58,13 +58,13 @@ class AuthSystem {
 
   // Load users from localStorage
   loadUsers() {
-    const users = localStorage.getItem("vcn_users");
+    const users = localStorage.getItem(STORAGE_KEYS.users);
     return users ? JSON.parse(users) : [];
   }
 
   // Save users to localStorage
   saveUsers() {
-    localStorage.setItem("vcn_users", JSON.stringify(this.users));
+    localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(this.users));
   }
 
   // Handle user registration
@@ -144,9 +144,9 @@ class AuthSystem {
 
     // Save login state
     if (rememberMe) {
-      localStorage.setItem("vcn_currentUser", JSON.stringify(user));
+      localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(user));
     } else {
-      sessionStorage.setItem("vcn_currentUser", JSON.stringify(user));
+      sessionStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(user));
     }
 
     this.showMessage("Login successful! Redirecting...", "success");
@@ -296,8 +296,8 @@ class AuthSystem {
   // Logout user
   logout() {
     this.currentUser = null;
-    localStorage.removeItem("vcn_currentUser");
-    sessionStorage.removeItem("vcn_currentUser");
+    localStorage.removeItem(STORAGE_KEYS.currentUser);
+    sessionStorage.removeItem(STORAGE_KEYS.currentUser);
     window.location.href = "login.html";
   }
 
@@ -379,19 +379,19 @@ AuthSystem.prototype.handleLoginWithRedirect = function (e) {
 
   // Save login state
   if (rememberMe) {
-    localStorage.setItem("vcn_currentUser", JSON.stringify(user));
+    localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(user));
   } else {
-    sessionStorage.setItem("vcn_currentUser", JSON.stringify(user));
+    sessionStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(user));
   }
 
   this.showMessage("Login successful! Redirecting...", "success");
 
   // Check for return URL
-  const returnUrl = sessionStorage.getItem("vcn_returnUrl");
+  const returnUrl = sessionStorage.getItem(STORAGE_KEYS.returnUrl);
   const redirectUrl = returnUrl || "index.html";
 
   // Clear return URL
-  sessionStorage.removeItem("vcn_returnUrl");
+  sessionStorage.removeItem(STORAGE_KEYS.returnUrl);
 
   // Redirect
   setTimeout(() => {

@@ -22,13 +22,13 @@ class PageProtection {
   // Get current user from storage
   getCurrentUser() {
     // Check localStorage first (remember me)
-    let user = localStorage.getItem("vcn_currentUser");
+    let user = localStorage.getItem(STORAGE_KEYS.currentUser);
     if (user) {
       return JSON.parse(user);
     }
 
     // Check sessionStorage
-    user = sessionStorage.getItem("vcn_currentUser");
+    user = sessionStorage.getItem(STORAGE_KEYS.currentUser);
     if (user) {
       return JSON.parse(user);
     }
@@ -44,7 +44,7 @@ class PageProtection {
   // Redirect to login page
   redirectToLogin() {
     // Store current page to redirect back after login
-    sessionStorage.setItem("vcn_returnUrl", window.location.href);
+    sessionStorage.setItem(STORAGE_KEYS.returnUrl, window.location.href);
     window.location.href = "login.html";
   }
 
@@ -172,9 +172,9 @@ class PageProtection {
   // Logout user
   logout() {
     // Clear user data
-    localStorage.removeItem("vcn_currentUser");
-    sessionStorage.removeItem("vcn_currentUser");
-    sessionStorage.removeItem("vcn_returnUrl");
+    localStorage.removeItem(STORAGE_KEYS.currentUser);
+    sessionStorage.removeItem(STORAGE_KEYS.currentUser);
+    sessionStorage.removeItem(STORAGE_KEYS.returnUrl);
 
     // Show logout message
     this.showLogoutMessage();
@@ -226,14 +226,14 @@ class PageProtection {
     };
 
     // Update in storage
-    const storageKey = localStorage.getItem("vcn_currentUser")
-      ? "vcn_currentUser"
+    const storageKey = localStorage.getItem(STORAGE_KEYS.currentUser)
+      ? STORAGE_KEYS.currentUser
       : null;
     if (storageKey) {
       localStorage.setItem(storageKey, JSON.stringify(this.currentUser));
     } else {
       sessionStorage.setItem(
-        "vcn_currentUser",
+        STORAGE_KEYS.currentUser,
         JSON.stringify(this.currentUser)
       );
     }
@@ -244,12 +244,12 @@ class PageProtection {
 
   // Update user in localStorage database
   updateUserInDatabase() {
-    const users = JSON.parse(localStorage.getItem("vcn_users") || "[]");
+    const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users) || "[]");
     const userIndex = users.findIndex((u) => u.id === this.currentUser.id);
 
     if (userIndex !== -1) {
       users[userIndex] = this.currentUser;
-      localStorage.setItem("vcn_users", JSON.stringify(users));
+      localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
     }
   }
 }

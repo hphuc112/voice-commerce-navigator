@@ -1,6 +1,6 @@
 // js/cart.js
 
-const STORAGE_KEY = "cartItems";
+const STORAGE_KEY = STORAGE_KEYS.cartItems;
 
 // Utility to read/write cart
 function getCartItems() {
@@ -25,7 +25,7 @@ function renderCart() {
     summaryContainer.innerHTML = `<p class="empty">Add items to your cart to see summary.</p>`;
     // Sync cartCount = 0
     // updateCartCountInStorage(0);
-    localStorage.setItem("cartCount", 0);
+    localStorage.setItem(STORAGE_KEYS.cartCount, 0);
     return;
   }
 
@@ -132,7 +132,7 @@ function removeItem(productId) {
 // Clear the whole cart
 function clearCart() {
   localStorage.removeItem(STORAGE_KEY);
-  localStorage.setItem("cartCount", 0);
+  localStorage.setItem(STORAGE_KEYS.cartCount, 0);
   renderCart();
 }
 
@@ -142,7 +142,7 @@ document.addEventListener("DOMContentLoaded", renderCart);
 function updateCartCount() {
   const cartItems = getCartItems();
   const totalQty = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  localStorage.setItem("cartCount", totalQty);
+  localStorage.setItem(STORAGE_KEYS.cartCount, totalQty);
 }
 
 // Add this new function here:

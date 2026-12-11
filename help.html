@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/products.css" />
     <link rel="stylesheet" href="css/help.css" />
+    <link rel="stylesheet" href="css/voice.css" />
     <link rel="icon" href="assets/images/Black-logo.png" />
   </head>
   <body>
@@ -23,6 +24,13 @@
         </nav>
       </div>
     </header>
+
+    <div>
+      <!-- Voice Toggle (fixed under the header) -->
+      <button id="toggleVoiceBtn" class="voice-toggle">Turn On Voice</button>
+      <!-- Transcript feedback -->
+      <div class="texts voice-panel" aria-live="polite"></div>
+    </div>
 
     <main class="help-main">
       <h1>Voice Commerce Help Center</h1>
@@ -84,6 +92,15 @@
             <li>"go to main" • "take me home"</li>
           </ul>
         </div>
+
+        <div class="command-category">
+          <h3>Help &amp; Account (Any Page)</h3>
+          <ul class="command-list">
+            <li>"help" • "what can I say" • "show commands"</li>
+            <li>"log out" • "sign out"</li>
+            <li>"clear" (clears the voice transcript)</li>
+          </ul>
+        </div>
       </section>
 
       <section class="help-section">
@@ -138,13 +155,6 @@
             one, two, three, four, five, six, seven, eight, nine, ten
           </div>
         </div>
-
-        <div class="command-category">
-          <h3>Clear Display</h3>
-          <ul class="command-list">
-            <li>"clear" (clears the transcript display on products page)</li>
-          </ul>
-        </div>
       </section>
 
       <section class="help-section">
@@ -193,7 +203,12 @@
               <tr>
                 <td>Clear Display</td>
                 <td>"clear"</td>
-                <td>Products page only</td>
+                <td>Any page</td>
+              </tr>
+              <tr>
+                <td>Help / Log Out</td>
+                <td>"what can I say", "log out"</td>
+                <td>Any page</td>
               </tr>
             </tbody>
           </table>
@@ -234,9 +249,12 @@
               Commands are processed only when speech recognition marks them as
               "final"
             </li>
-            <li>Debounce system prevents duplicate commands within 1 second</li>
+            <li>Each phrase is handled once, so commands are never repeated</li>
             <li>Navigation commands stop voice recognition automatically</li>
-            <li>Auto-restart can be enabled (currently commented out)</li>
+            <li>
+              Listening restarts automatically after silence until you turn
+              voice off
+            </li>
           </ul>
         </div>
       </section>
@@ -314,57 +332,7 @@
       <p>Voice Commerce Navigator</p>
     </footer>
 
-    <script>
-      document.getElementById("tryCommand").addEventListener("click", () => {
-        const feedback = document.getElementById("demoFeedback");
-        feedback.innerHTML =
-          '<p>Listening... Try saying "show products" or "adding product number one"</p>';
-
-        // Check if speech recognition is available
-        if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
-          feedback.innerHTML =
-            "<p>Speech recognition not supported in this browser. Please use Chrome or Edge.</p>";
-          return;
-        }
-
-        // Add temporary voice recognition for demo
-        const recognition = new (window.SpeechRecognition ||
-          window.webkitSpeechRecognition)();
-        recognition.continuous = false;
-        recognition.interimResults = false;
-
-        recognition.onresult = (e) => {
-          const transcript = e.results[0][0].transcript.toLowerCase();
-          let response = `<p>You said: "${transcript}"</p>`;
-
-          // Provide contextual feedback
-          if (transcript.includes("product")) {
-            response += "<p>Product commands work on the Products page</p>";
-          } else if (transcript.includes("cart")) {
-            response += "<p>This would navigate to your cart</p>";
-          } else if (transcript.includes("home")) {
-            response += "<p>This would take you to the home page</p>";
-          } else if (transcript.includes("search")) {
-            response += "<p>Search commands work on the Products page</p>";
-          }
-
-          feedback.innerHTML = response;
-        };
-
-        recognition.onerror = (e) => {
-          feedback.innerHTML = `<p>Error: ${e.error}. Please check your microphone permissions.</p>`;
-        };
-
-        recognition.onend = () => {
-          setTimeout(() => {
-            feedback.innerHTML =
-              "<p>Demo ended. Click the button to try again!</p>";
-          }, 3000);
-        };
-
-        recognition.start();
-      });
-    </script>
+    <script src="js/storage-keys.js"></script>
     <script src="js/auth.js"></script>
     <script>
       // Check login status and update UI
@@ -381,7 +349,19 @@
         // (see example in usage_examples.html)
       }
     </script>
-    <script src="js/your-page-script.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/voice-engine.js"></script>
+    <script>
+      document.getElementById("tryCommand").addEventListener("click", () => {
+        const feedback = document.getElementById("demoFeedback");
+        if (!Voice.available) {
+          feedback.textContent =
+            "Speech recognition is not supported in this browser. Please use Chrome or Edge.";
+          return;
+        }
+        Voice.start();
+        feedback.textContent =
+          'Listening... Try saying "show products" or "go to my cart". What you say appears in the voice panel on the left.';
+      });
+    </script>
   </body>
 </html>
