@@ -3,67 +3,66 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Products - Voice-Activated E-Commerce</title>
+    <title>Products · Voice Commerce Navigator</title>
+    <meta name="theme-color" content="#0a0a0a" />
+    <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/dock.css" />
     <link rel="stylesheet" href="css/products.css" />
-    <link rel="stylesheet" href="css/voice.css" />
-    <link rel="icon" href="assets/images/Black-logo.png" />
+    <script src="js/storage-keys.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/cart-store.js"></script>
   </head>
   <body>
-    <!-- Fixed Header -->
-    <header class="fixed-header">
-      <div class="header-left">
-        <a href="index.html" class="home-link">Voice Commere Navigator</a>
-      </div>
-      <div class="header-center">
-        <input
-          type="text"
-          id="searchInput"
-          class="search-bar"
-          placeholder="Search products..."
-        />
-      </div>
-      <div class="header-right">
-        <!-- <button class="returns-orders" onclick="location.href='returns.html'">
-          Returns &amp; Orders
-        </button> -->
-        <button class="cart-button" onclick="location.href='cart.html'">
-          Cart (<span id="cartCount">0</span>)
-        </button>
-      </div>
-    </header>
+    <script src="js/layout.js"></script>
 
-    <div>
-      <!-- Voice Toggle (fixed under the header) -->
-      <button id="toggleVoiceBtn" class="voice-toggle">Turn On Voice</button>
-      <!--Transcript feedback -->
-      <div class="texts voice-panel" aria-live="polite">Commands...</div>
-    </div>
+    <main id="main" class="page">
+      <div class="container">
+        <header class="page-header">
+          <div>
+            <p class="eyebrow">Catalog</p>
+            <h1 class="page-title">Products</h1>
+            <p class="page-lede">
+              Every product has a number. Say <q>add 3 quantity 2</q> or
+              <q>adding product number five</q> to put it in your cart.
+            </p>
+          </div>
+          <div class="search" role="search">
+            <label class="sr-only" for="searchInput">Search products</label>
+            <span data-icon="search"></span>
+            <input
+              id="searchInput"
+              type="search"
+              class="input search-input"
+              placeholder="Search products"
+              autocomplete="off"
+            />
+            <p class="search-hint">or say <q>search for shoes</q></p>
+          </div>
+        </header>
 
-    <!-- Main Content: Product Listings -->
-    <main class="product-main">
-      <h2>Our Products</h2>
-      <!-- Product List Container -->
-      <div class="product-list" id="productList"></div>
+        <p class="results-meta" id="resultsMeta" aria-live="polite">Loading products…</p>
+        <div class="product-grid" id="productList"></div>
+
+        <div class="empty-state" id="noResults" hidden>
+          <span class="empty-state-icon"><span data-icon="search"></span></span>
+          <h2>No matches</h2>
+          <p>Try another word, or say <q>show all</q> to reset the search.</p>
+        </div>
+      </div>
     </main>
 
-    <script src="js/storage-keys.js"></script>
     <script src="js/auth.js"></script>
-    <script>
-      // Check login status and update UI
-      const currentUser = auth.getCurrentUser();
-      if (currentUser) {
-        // Show user content
-        document
-          .querySelectorAll(".user-only")
-          .forEach((el) => (el.style.display = "block"));
-        document
-          .querySelectorAll(".guest-only")
-          .forEach((el) => (el.style.display = "none"));
-        // Add user menu to navigation
-        // (see example in usage_examples.html)
-      }
-    </script>
     <script src="js/voice-engine.js"></script>
+    <script src="js/cart-drawer.js"></script>
     <script src="js/products.js"></script>
   </body>
 </html>
