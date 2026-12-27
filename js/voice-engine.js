@@ -39,6 +39,7 @@ const Voice = (() => {
     register() {},
     run() {},
     reply() {},
+    say() {},
     navigate(url) {
       window.location.href = url;
     },
@@ -57,6 +58,7 @@ const Voice = (() => {
   const heardEl = dock.querySelector("[data-voice-heard]");
   const replyEl = dock.querySelector("[data-voice-reply]");
   const chipsEl = dock.querySelector("[data-voice-chips]");
+  const muteButton = dock.querySelector("[data-voice-mute]");
 
   const IDLE_PROMPT = "Tap the mic or press Space, then say a command.";
   const MAX_CHIPS = 5;
@@ -71,6 +73,9 @@ const Voice = (() => {
   // until the user turns voice off.
   let wantListening = false;
   let running = false;
+  // The reply being read aloud. The mic is paused meanwhile, so the app never
+  // hears itself.
+  let utterance = null;
   // Listening was resumed after a voice navigation, without a click on this page
   let resumedWithoutClick = false;
 
@@ -94,6 +99,12 @@ const Voice = (() => {
     replyEl.dataset.tone = tone;
   }
 
+  // Shows a reply and, while voice is on, reads it aloud
+  function say(message, tone = "ok") {
+    reply(message, tone);
+    speak(message);
+  }
+
   function clearCaption() {
     showPrompt(wantListening ? "Listening…" : IDLE_PROMPT);
     reply("");
@@ -108,13 +119,67 @@ const Voice = (() => {
     flashTimer = setTimeout(() => dock.classList.remove(className), 600);
   }
 
+  // ---------- Spoken replies ----------
+
+  const canSpeak = Boolean(recognition && window.speechSynthesis);
+  let muted = localStorage.getItem(STORAGE_KEYS.voiceMuted) === "1";
+  let speechTimeout;
+
+  function speak(message) {
+    if (!canSpeak || muted || !wantListening) return;
+    const text = message.replace(/ × /g, " ").replace(/["“”…]/g, "").trim();
+    if (!text) return;
+
+    const next = new SpeechSynthesisUtterance(text);
+    next.lang = "en-US";
+    // Ignore events from a reply that a newer one has already replaced
+    const done = () => {
+      if (utterance === next) finishSpeaking();
+    };
+    next.addEventListener("end", done);
+    next.addEventListener("error", done);
+
+    utterance = next;
+    recognition.abort();
+    updateOrb();
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(next);
+    // Browsers sometimes never report the end; don't leave the mic paused
+    clearTimeout(speechTimeout);
+    speechTimeout = setTimeout(done, 3000 + text.length * 120);
+  }
+
+  function finishSpeaking() {
+    if (!utterance) return;
+    utterance = null;
+    clearTimeout(speechTimeout);
+    window.speechSynthesis.cancel();
+    updateOrb();
+    if (wantListening) start();
+  }
+
+  function setMuted(next) {
+    muted = next;
+    localStorage.setItem(STORAGE_KEYS.voiceMuted, muted ? "1" : "0");
+    updateMuteButton();
+    if (muted) finishSpeaking();
+  }
+
+  function updateMuteButton() {
+    const label = muted ? "Turn on spoken replies" : "Turn off spoken replies";
+    muteButton.innerHTML = muted ? Icons.volumeOff : Icons.volume;
+    muteButton.setAttribute("aria-label", label);
+    muteButton.title = label;
+  }
+
   // ---------- Listening state ----------
 
   function start() {
     if (!recognition) return;
     wantListening = true;
     updateOrb();
-    if (!running) {
+    // The mic comes back by itself once the current reply has been read
+    if (!running && !utterance) {
       try {
         recognition.start();
       } catch (err) {
@@ -127,6 +192,7 @@ const Voice = (() => {
   function stop() {
     if (!recognition) return;
     wantListening = false;
+    finishSpeaking();
     updateOrb();
     recognition.stop();
     stopMeter();
@@ -137,7 +203,7 @@ const Voice = (() => {
   }
 
   function updateOrb() {
-    dock.dataset.state = wantListening ? "listening" : "idle";
+    dock.dataset.state = !wantListening ? "idle" : utterance ? "speaking" : "listening";
     orb.setAttribute("aria-pressed", String(wantListening));
     orb.setAttribute(
       "aria-label",
@@ -287,7 +353,7 @@ const Voice = (() => {
     const match = bestMatch(pageCommands, text) || bestMatch(globalCommands, text);
     if (!match) {
       flash("is-missed");
-      reply(`No command matched. Try "what can I say".`, "warn");
+      say(`No command matched. Try "what can I say".`, "warn");
       return;
     }
 
@@ -295,8 +361,8 @@ const Voice = (() => {
     const result = match.command.handler(match.groups, text);
     const failed = Boolean(result?.error);
     flash(failed ? "is-missed" : "is-understood");
-    if (typeof result === "string") reply(result);
-    else if (result?.text) reply(result.text, failed ? "warn" : "ok");
+    if (typeof result === "string") say(result);
+    else if (result?.text) say(result.text, failed ? "warn" : "ok");
   }
 
   function normalize(text) {
@@ -433,13 +499,14 @@ const Voice = (() => {
     if (Date.now() - leftAt > RESUME_WITHIN_MS) return;
     resumedWithoutClick = true;
     start();
+    // Confirm where the user landed. Page scripts run after this, so a page
+    // can replace it with something more useful.
+    say(document.title.split(" · ")[0]);
   }
 
+  // Returns a reply only when there's nowhere to go
   function navigate(url, label) {
-    if (currentPage() === url) {
-      reply("You're already here.");
-      return;
-    }
+    if (currentPage() === url) return "You're already here.";
     rememberListening();
     stop();
     reply(`Opening ${label}…`);
@@ -579,7 +646,7 @@ const Voice = (() => {
     phrases: ["sign in", "log in", "login", "sign me in", "log me in"],
     handler: () => {
       if (isSignedIn()) return "You're already signed in.";
-      navigate("login.html", "sign in");
+      return navigate("login.html", "sign in");
     },
   });
 
@@ -599,6 +666,18 @@ const Voice = (() => {
   });
 
   addGlobal({
+    title: "Mute or unmute replies",
+    description: "Choose whether replies are read aloud. The caption always shows them.",
+    examples: ["mute", "unmute"],
+    patterns: [/^(un)?mute(?: replies| voice)?$/],
+    handler: ([, un]) => {
+      if (!canSpeak) return { error: true, text: "This browser can't read replies aloud." };
+      setMuted(!un);
+      return un ? "Replies are on." : "Replies are muted.";
+    },
+  });
+
+  addGlobal({
     title: "Clear the caption",
     description: "Reset what's shown in the voice bar.",
     examples: ["clear"],
@@ -611,6 +690,12 @@ const Voice = (() => {
   showPrompt(IDLE_PROMPT);
   scheduleChips();
   CartStore.subscribe(scheduleChips);
+
+  if (canSpeak) {
+    updateMuteButton();
+    muteButton.hidden = false;
+    muteButton.addEventListener("click", () => setMuted(!muted));
+  }
 
   if (!recognition) {
     orb.disabled = true;
@@ -636,6 +721,7 @@ const Voice = (() => {
     register,
     run,
     reply,
+    say,
     navigate,
     start,
     stop,

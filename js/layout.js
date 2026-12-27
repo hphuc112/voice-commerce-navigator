@@ -84,6 +84,7 @@
           <p class="dock-heard is-placeholder" data-voice-heard></p>
           <p class="dock-reply" data-voice-reply></p>
         </div>
+        <button type="button" class="icon-btn dock-mute" data-voice-mute hidden></button>
         <span class="dock-hint"><kbd class="kbd">Space</kbd> to talk</span>
       </div>
     </section>`);

@@ -1,5 +1,5 @@
 /* Assistant dock: suggestion chips, mic orb, and live caption bar.
-   States come from data-state on .dock (idle | listening | unsupported),
+   States come from data-state on .dock (idle | listening | speaking | unsupported),
    plus short-lived .is-understood / .is-missed flashes. */
 
 .dock {
@@ -122,6 +122,12 @@
   opacity: 0.75;
 }
 
+/* The mic is paused while a reply is read aloud */
+.dock[data-state="speaking"] .mic-orb {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* Without a live audio level (data-level), fall back to a steady pulse */
 @media (prefers-reduced-motion: no-preference) {
   .dock[data-state="listening"]:not([data-level]) .mic-orb-ring {
@@ -228,6 +234,11 @@
 
 .dock-reply:empty {
   display: none;
+}
+
+.dock-mute {
+  flex: none;
+  margin-inline: calc(var(--space-2) * -1);
 }
 
 .dock-hint {

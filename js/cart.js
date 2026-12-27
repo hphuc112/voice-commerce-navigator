@@ -87,6 +87,8 @@ CartStore.subscribe(renderCart);
 renderCart();
 
 // === Voice Commands ===
+if (Voice.isListening()) Voice.say(CartStore.describe());
+
 // Items are named by the number shown on their row.
 const MAX_SPOKEN_QUANTITY = 99; // guards against misheard numbers
 const itemRef = `(?:the )?(?:item |product )?(?:number )?${Voice.NUMBER}`;
@@ -189,7 +191,7 @@ Voice.register({
   phrases: ["what's in my cart", "what is in my cart", "read my cart", "list my items"],
   handler: () => {
     const lines = CartStore.items().map(
-      (item, i) => `${i + 1}: ${item.quantity} × ${item.name}.`
+      (item, i) => `Item ${i + 1}: ${item.quantity} × ${item.name}.`
     );
     return [CartStore.describe(), ...lines].join(" ");
   },

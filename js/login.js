@@ -3,6 +3,8 @@
 
 const loginForm = document.getElementById("loginForm");
 
+if (Voice.isListening()) Voice.say(`Please sign in. You can say "use demo account".`);
+
 function submitLogin() {
   loginForm.requestSubmit();
   return window.auth.isLoggedIn()
