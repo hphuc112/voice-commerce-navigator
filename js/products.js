@@ -1,393 +1,198 @@
-// Voice Navigation + Voice Commerce on Products Page
-const toggleVoiceBtn = document.getElementById("toggleVoiceBtn");
-const texts = document.querySelector(".texts"); // optional feedback
+// Products page: product grid, search, add to cart, and page voice commands
+
+const productList = document.getElementById("productList");
 const searchInput = document.getElementById("searchInput");
+const resultsMeta = document.getElementById("resultsMeta");
+const noResults = document.getElementById("noResults");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let catalog = [];
+
+// === Product Grid ===
+fetch("./backend/products.json")
+  .then((res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  })
+  .then((products) => {
+    catalog = products;
+    productList.replaceChildren(...products.map(createCard));
+    applySearch();
+  })
+  .catch((err) => {
+    console.error("Error loading products:", err);
+    resultsMeta.textContent = "Couldn't load products. Please refresh the page.";
+  });
+
+function createCard(product, index) {
+  const card = document.createElement("article");
+  card.className = "product-card";
+  card.dataset.productId = product.id;
+  card.dataset.keywords = product.keywords.join(" ");
+  card.innerHTML = `
+    <div class="product-media"><img loading="lazy" /></div>
+    <span class="product-number" title="Say this number">${index + 1}</span>
+    <div class="product-body">
+      <h3 class="product-name"></h3>
+      <p class="product-price">${CartStore.formatPrice(product.priceCents / 100)}</p>
+      <div class="product-actions">
+        <select class="select quantity-select">
+          ${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n}</option>`).join("")}
+        </select>
+        <button type="button" class="btn btn-primary add-to-cart">${Icons.plus}<span>Add</span></button>
+      </div>
+    </div>`;
+
+  const img = card.querySelector("img");
+  img.src = product.image;
+  img.alt = product.name;
+  card.querySelector(".product-name").textContent = product.name;
+
+  const select = card.querySelector(".quantity-select");
+  select.setAttribute("aria-label", `Quantity of ${product.name}`);
+  card
+    .querySelector(".add-to-cart")
+    .addEventListener("click", () => addProduct(product, +select.value, card));
+
+  return card;
+}
+
+// === Search ===
+// Badges are renumbered so the number on screen is always the one to say.
+searchInput.addEventListener("input", applySearch);
+
+function applySearch() {
+  const term = searchInput.value.trim().toLowerCase();
+  let shown = 0;
+
+  for (const card of productList.children) {
+    const haystack = `${card.dataset.keywords} ${
+      card.querySelector(".product-name").textContent
+    }`.toLowerCase();
+    card.hidden = !haystack.includes(term);
+    if (!card.hidden) card.querySelector(".product-number").textContent = ++shown;
+  }
+
+  noResults.hidden = shown > 0 || catalog.length === 0;
+  resultsMeta.textContent = term
+    ? `${shown} of ${catalog.length} products match “${term}”`
+    : `${catalog.length} products`;
+  return shown;
+}
+
+function getVisibleCards() {
+  return [...productList.children].filter((card) => !card.hidden);
+}
+
+// === Add to Cart ===
+function addProduct(product, quantity, card) {
+  CartStore.add(
+    {
+      id: product.id,
+      name: product.name,
+      image: product.image,
+      price: product.priceCents / 100,
+    },
+    quantity
+  );
+
+  card.classList.remove("is-added");
+  void card.offsetWidth; // restart the animation
+  card.classList.add("is-added");
+  setTimeout(() => card.classList.remove("is-added"), 1600);
+
+  CartDrawer.open(product.id);
+}
+
+// === Voice Commands ===
 const numberWords = {
   one: 1,
   two: 2,
   three: 3,
   four: 4,
   five: 5,
-  // six: 6,
-  // seven: 7,
-  // eight: 8,
-  // nine: 9,
-  // ten: 10,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
 };
+const spokenNumber = `(\\d+|${Object.keys(numberWords).join("|")})`;
 
 function parseSpokenNumber(input) {
-  // Convert "three" to 3 or keep numeric value
-  return numberWords[input.toLowerCase()] || parseInt(input, 10);
+  return numberWords[input] ?? parseInt(input, 10);
 }
 
-// Setup SpeechRecognition
-window.SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!window.SpeechRecognition) {
-  toggleVoiceBtn.disabled = true;
-  toggleVoiceBtn.textContent = "Voice Unsupported";
-} else {
-  const recognition = new SpeechRecognition();
-  recognition.continuous = true;
-  recognition.interimResults = false;
+// productNumber is the badge number of a currently visible product
+function addVisibleProduct(productNumber, qty) {
+  const cards = getVisibleCards();
+  const card = cards[productNumber - 1];
 
-  let isListening = false;
-  let lastCommand = "";
-  let debounceTimer;
-
-  // Start/Stop toggle
-  toggleVoiceBtn.addEventListener("click", () => {
-    if (isListening) recognition.stop();
-    else recognition.start();
-  });
-
-  recognition.addEventListener("start", () => {
-    isListening = true;
-    toggleVoiceBtn.textContent = "Turn Off Voice";
-  });
-  recognition.addEventListener("end", () => {
-    isListening = false;
-    toggleVoiceBtn.textContent = "Turn On Voice";
-    // If you want auto-restart, uncomment:
-    // if (isListening) recognition.start();
-  });
-
-  recognition.addEventListener("result", (e) => {
-    const transcript = Array.from(e.results)
-      .map((r) => r[0].transcript)
-      .join("")
-      .trim();
-
-    // Show what we heard
-    if (texts) {
-      texts.innerHTML = `<p>${transcript}</p>`;
-
-      // NEW: Clear command
-      if (lastCommand === "clear") {
-        if (texts) texts.innerHTML = "";
-        return;
-      }
-    }
-
-    // Only on final, and avoid repeats
-    if (e.results[e.results.length - 1].isFinal && transcript !== lastCommand) {
-      lastCommand = transcript.toLowerCase();
-
-      // 1. Navigation
-      if (lastCommand.includes("home")) {
-        recognition.stop();
-        window.location.href = "index.html";
-        return;
-      }
-      if (lastCommand.includes("cart")) {
-        recognition.stop();
-        window.location.href = "cart.html";
-        return;
-      }
-
-      // 2. Search: "search for <term>"
-      const searchMatch = lastCommand.match(/^search for (.+)$/);
-      if (searchMatch) {
-        const term = searchMatch[1];
-        searchInput.value = term;
-        searchInput.dispatchEvent(new Event("input")); // trigger your filter
-        if (texts) texts.innerHTML += `<p>Filtering for "${term}"</p>`;
-        return;
-      }
-
-      // NEW: A1Q1 style commands
-      const aqMatch = lastCommand.match(
-        /^(?:a|add)\s*(\d+)\s*(?:q|quantity)?\s*(\d+)$/i
-      );
-      if (aqMatch) {
-        const productNumber = parseInt(aqMatch[1], 10);
-        const qty = parseInt(aqMatch[2], 10) || 1;
-
-        // Get all visible products
-        const cards = Array.from(
-          document.querySelectorAll(
-            ".product-item:not([style*='display: none'])"
-          )
-        );
-
-        const card = cards[productNumber - 1];
-
-        if (card && qty >= 1 && qty <= 5) {
-          const productId = card.dataset.productId;
-          const select = card.querySelector(".quantity-select");
-          select.value = qty;
-
-          const product = {
-            id: productId,
-            name: card.querySelector(".product-name").textContent,
-            image: card.querySelector("img").src,
-            priceCents:
-              parseFloat(
-                card
-                  .querySelector(".product-price")
-                  .textContent.replace("$", "")
-              ) * 100,
-          };
-
-          addToCart(productId, qty, product);
-
-          if (texts) {
-            texts.innerHTML += `<p>Added ${qty} × Product ${productNumber}</p>`;
-          }
-        } else {
-          const totalProducts = cards.length;
-          if (texts) {
-            texts.innerHTML += `<p>Product ${productNumber} not found or Invalid quantities</p>`;
-          }
-        }
-        return;
-      }
-
-      // 3. Add to cart: "add <product name> quantity <n>"
-      //    Or just "add <product name>"
-
-      const addMatch = lastCommand.match(
-        /^adding product number (?:(\d+)|(one|two|three|four|five|six|seven|eight|nine|ten))(?:(?: quantity (?:(\d+)|(one|two|three|four|five))))?$/i
-      );
-
-      // 2. Create number word to digit mapper
-      const numberWords = {
-        one: 1,
-        two: 2,
-        three: 3,
-        four: 4,
-        five: 5,
-        six: 6,
-        seven: 7,
-        eight: 8,
-        nine: 9,
-        ten: 10,
-      };
-
-      // Case-insensitive
-      if (addMatch) {
-        // Extract product number (either digit or word)
-        const productNumberInput = addMatch[1] || addMatch[2];
-        const productNumber =
-          numberWords[productNumberInput.toLowerCase()] ||
-          parseInt(productNumberInput, 10);
-
-        // Extract quantity (default to 1)
-        const qtyInput = addMatch[3] || addMatch[4];
-        const qty = qtyInput
-          ? numberWords[qtyInput.toLowerCase()] || parseInt(qtyInput, 10)
-          : 1;
-        // Get all visible products (including filtered ones)
-        const cards = Array.from(
-          document.querySelectorAll(
-            ".product-item:not([style*='display: none'])"
-          )
-        );
-
-        // Find product by visible index
-        const card = cards[productNumber - 1]; // Convert to 0-based index
-
-        if (card && qty >= 1 && qty <= 5) {
-          const productId = card.dataset.productId;
-          const select = card.querySelector(".quantity-select");
-          select.value = qty;
-
-          // Get product data from card
-          const product = {
-            id: productId,
-            name: card.querySelector(".product-name").textContent,
-            image: card.querySelector("img").src,
-            priceCents:
-              parseFloat(
-                card
-                  .querySelector(".product-price")
-                  .textContent.replace("$", "")
-              ) * 100,
-          };
-
-          // Add to cart
-          addToCart(productId, qty, product);
-
-          // Visual feedback
-          card.classList.add("cart-pulse");
-          setTimeout(() => card.classList.remove("cart-pulse"), 2000);
-
-          if (texts)
-            texts.innerHTML += `<p>Added ${qty} × Product ${productNumber}</p>`;
-        } else {
-          const totalProducts = cards.length;
-          if (texts)
-            texts.innerHTML += `<p>Product ${productNumber} not found or Invalid quantities</p>`;
-        }
-        return;
-      }
-
-      // Reset debounce
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => (lastCommand = ""), 1000);
-    }
-  });
-}
-
-// === Product Grid Generation ===
-fetch("./backend/products.json") // ① Adjust path to match your folder structure
-  .then((res) => {
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
-  })
-  .then((products) => {
-    const productList = document.getElementById("productList");
-    // Clear existing products
-    productList.innerHTML = "";
-
-    products.forEach((product, index) => {
-      const card = document.createElement("div");
-      card.className = "product-item";
-      card.dataset.productId = product.id;
-      card.dataset.visibleIndex = index + 1; // Track visible position
-
-      // Number badge
-      const numberBadge = document.createElement("div");
-      numberBadge.className = "product-number";
-      numberBadge.textContent = index + 1; // Show 1-based index
-      card.appendChild(numberBadge);
-
-      // — Image Wrapper + <img> —
-      const imgWrapper = document.createElement("div");
-      imgWrapper.className = "product-img-wrapper";
-
-      const img = new Image(); // same as document.createElement('img') :contentReference[oaicite:4]{index=4}
-      img.className = "product-img";
-      img.src = product.image; // ② Use JSON’s image path directly :contentReference[oaicite:5]{index=5}
-      img.alt = product.name; // good alt text for accessibility :contentReference[oaicite:6]{index=6}
-
-      imgWrapper.appendChild(img);
-      card.appendChild(imgWrapper);
-
-      // — Name & Price —
-      const nameEl = document.createElement("h3");
-      nameEl.className = "product-name";
-      nameEl.textContent = product.name;
-      card.appendChild(nameEl);
-
-      const priceEl = document.createElement("p");
-      priceEl.className = "product-price";
-      priceEl.textContent = `$${(product.priceCents / 100).toFixed(2)}`;
-      card.appendChild(priceEl);
-
-      // — Quantity & Add to Cart —
-      const controls = document.createElement("div");
-      controls.className = "product-controls";
-
-      const select = document.createElement("select");
-      select.className = "quantity-select";
-      [1, 2, 3, 4, 5].forEach((n) => {
-        const opt = document.createElement("option");
-        opt.value = n;
-        opt.textContent = n;
-        select.appendChild(opt);
-      });
-      controls.appendChild(select);
-
-      const btn = document.createElement("button");
-      btn.className = "add-to-cart";
-      btn.textContent = "Add to Cart";
-      btn.addEventListener("click", (e) =>
-        addToCart(product.id, +select.value, product, e)
-      );
-      controls.appendChild(btn);
-
-      card.appendChild(controls);
-
-      productList.appendChild(card);
-    });
-
-    // Initialize search now that products exist in the DOM
-    initSearch();
-  })
-  .catch((err) => console.error("Error loading products:", err));
-
-// === Enhanced Search Function ===
-function initSearch(products) {
-  const searchInput = document.getElementById("searchInput");
-
-  searchInput.addEventListener("input", () => {
-    const term = searchInput.value.trim().toLowerCase();
-
-    document.querySelectorAll(".product-item").forEach((card) => {
-      const searchContent = [
-        card.dataset.keywords,
-        card.querySelector(".product-name").textContent,
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      card.style.display = searchContent.includes(term) ? "" : "none";
-    });
-  });
-}
-
-// === Cart Count Logic ===
-const cartCountElement = document.getElementById("cartCount");
-// Read initial count (default 0)
-let cartCount = parseInt(localStorage.getItem("cartCount"), 10) || 0;
-updateCartCount(cartCount);
-
-function updateCartCount(count) {
-  cartCount = count;
-  localStorage.setItem("cartCount", cartCount);
-  cartCountElement.textContent = cartCount;
-}
-
-// Listen for external changes to cartCount (from other pages/tabs)
-window.addEventListener("storage", (e) => {
-  if (e.key === "cartCount") {
-    updateCartCount(parseInt(e.newValue, 10) || 0);
+  if (!card) {
+    return {
+      error: true,
+      text: `There's no product ${productNumber} on screen (showing ${cards.length}).`,
+    };
   }
+  if (!(qty >= 1 && qty <= 5)) {
+    return { error: true, text: "Quantity must be between 1 and 5." };
+  }
+
+  const product = catalog.find((p) => p.id === card.dataset.productId);
+  card.scrollIntoView({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" });
+  addProduct(product, qty, card);
+
+  return `Added ${qty} × ${product.name}.`;
+}
+
+// "search for headphones"
+Voice.register({
+  hint: "search for shoes",
+  patterns: [/^search for (.+)$/],
+  handler: ([, term]) => {
+    searchInput.value = term;
+    const shown = applySearch();
+    return shown
+      ? `Showing ${shown} result${shown === 1 ? "" : "s"} for “${term}”.`
+      : { error: true, text: `Nothing matches “${term}”. Say "show all" to reset.` };
+  },
 });
 
-// === Updated Add to Cart Function ===
-function addToCart(productId, quantity, product) {
-  // Remove event parameter since we're calling directly
-  updateCartCount(cartCount + quantity);
+// "show all", "clear search"
+Voice.register({
+  patterns: [/^(?:show all(?: products)?|clear search|reset search)$/],
+  handler: () => {
+    searchInput.value = "";
+    applySearch();
+    return "Showing all products.";
+  },
+});
 
-  const storageKey = "cartItems";
-  const existing = JSON.parse(localStorage.getItem(storageKey)) || [];
+// "a1q2", "add 1 quantity 2"
+Voice.register({
+  hint: "add 1 quantity 2",
+  patterns: [/^(?:a|add) ?(\d+) ?(?:q|quantity)? ?(\d+)$/],
+  handler: ([, product, qty]) =>
+    addVisibleProduct(parseInt(product, 10), parseInt(qty, 10)),
+});
 
-  const idx = existing.findIndex((item) => item.id === productId);
+// "adding product number three", "adding product number 2 quantity four"
+Voice.register({
+  patterns: [
+    new RegExp(
+      `^adding product number ${spokenNumber}(?: quantity ${spokenNumber})?$`
+    ),
+  ],
+  handler: ([, product, qty]) =>
+    addVisibleProduct(
+      parseSpokenNumber(product),
+      qty ? parseSpokenNumber(qty) : 1
+    ),
+});
 
-  if (idx > -1) {
-    existing[idx].quantity += quantity;
-  } else {
-    existing.push({
-      id: productId,
-      name: product.name,
-      image: product.image,
-      price: product.priceCents / 100,
-      quantity: quantity,
-    });
-  }
-
-  localStorage.setItem(storageKey, JSON.stringify(existing));
-
-  // Visual feedback
-  const card = document.querySelector(`[data-product-id="${productId}"]`);
-  if (card) {
-    card.classList.add("added-to-cart");
-    setTimeout(() => card.classList.remove("added-to-cart"), 1000);
-  }
-}
-
-// -------- Search with exactly word -----------
-// 1. Helper to escape regex metacharacters in the search term
-function escapeRegex(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // escape special chars :contentReference[oaicite:6]{index=6}
-}
-
-window.addEventListener("storage", (e) => {
-  if (e.key === "cartItems" || e.key === "cartCount") {
-    const items = JSON.parse(localStorage.getItem("cartItems")) || [];
-    const newCount = items.reduce((sum, item) => sum + item.quantity, 0);
-    updateCartCount(newCount);
-  }
+// "close", "close cart" (the drawer, not a page change)
+Voice.register({
+  patterns: [/^close(?: the)?(?: cart| drawer| preview)?$/],
+  handler: () =>
+    CartDrawer.close() ? "Closed." : { error: true, text: "Nothing to close." },
 });

@@ -1,0 +1,85 @@
+/* Design tokens: monochrome UI with a single acid-lime accent.
+   Use --accent only for voice, primary actions, and focus. */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0a0a0a;
+  --surface: #141414;
+  --surface-2: #1c1c1c;
+  --surface-3: #262626;
+  --surface-media: #f2f2f2; /* product photos have white backgrounds */
+  --border: #232323;
+  --border-strong: #333333;
+
+  /* Text */
+  --text: #f5f5f5;
+  --text-muted: #a3a3a3;
+  --text-faint: #8a8a8a;
+
+  /* Accent */
+  --accent: #c6ff3d;
+  --accent-hover: #d6ff70;
+  --accent-ink: #0a0a0a;
+  --accent-soft: rgba(198, 255, 61, 0.12);
+  --accent-glow: rgba(198, 255, 61, 0.35);
+
+  /* Feedback */
+  --warning: #ffb020;
+  --warning-soft: rgba(255, 176, 32, 0.12);
+  --danger: #ff5c5c;
+  --danger-soft: rgba(255, 92, 92, 0.12);
+
+  /* Type */
+  --font-display: "Geist", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "Cascadia Code", monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: clamp(2.25rem, 4vw, 3.25rem);
+  --text-hero: clamp(3rem, 7vw, 5.75rem);
+
+  /* Space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 7rem;
+
+  /* Shape */
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 400ms;
+
+  /* Layout */
+  --content-w: 1200px;
+  --header-h: 64px;
+  --dock-clearance: 180px; /* keeps page ends clear of the fixed dock */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}

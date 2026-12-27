@@ -22,13 +22,13 @@ class PageProtection {
   // Get current user from storage
   getCurrentUser() {
     // Check localStorage first (remember me)
-    let user = localStorage.getItem("vcn_currentUser");
+    let user = localStorage.getItem(STORAGE_KEYS.currentUser);
     if (user) {
       return JSON.parse(user);
     }
 
     // Check sessionStorage
-    user = sessionStorage.getItem("vcn_currentUser");
+    user = sessionStorage.getItem(STORAGE_KEYS.currentUser);
     if (user) {
       return JSON.parse(user);
     }
@@ -44,7 +44,7 @@ class PageProtection {
   // Redirect to login page
   redirectToLogin() {
     // Store current page to redirect back after login
-    sessionStorage.setItem("vcn_returnUrl", window.location.href);
+    sessionStorage.setItem(STORAGE_KEYS.returnUrl, window.location.href);
     window.location.href = "login.html";
   }
 
@@ -74,77 +74,6 @@ class PageProtection {
     guestOnlyElements.forEach((element) => {
       element.style.display = "none";
     });
-
-    // Update navigation for logged-in user
-    this.updateNavigation();
-  }
-
-  // Update navigation for logged-in users
-  updateNavigation() {
-    // Find navigation container
-    const nav = document.querySelector(".header-right nav");
-    if (!nav) return;
-
-    // Check if logout link already exists
-    if (nav.querySelector(".logout-link")) return;
-
-    // Create user menu dropdown or simple logout link
-    const userMenu = document.createElement("div");
-    userMenu.className = "user-menu";
-    userMenu.innerHTML = `
-            <span class="user-name">${this.currentUser.firstName}</span>
-            <button class="logout-btn">Logout</button>
-        `;
-
-    // Add to navigation
-    nav.appendChild(userMenu);
-
-    // Style the user menu
-    this.styleUserMenu(userMenu);
-  }
-
-  // Style the user menu
-  styleUserMenu(userMenu) {
-    userMenu.style.cssText = `
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-left: 15px;
-            padding: 5px 10px;
-            background-color: rgba(255, 255, 255, 0.1);
-            border-radius: 5px;
-        `;
-
-    const userName = userMenu.querySelector(".user-name");
-    if (userName) {
-      userName.style.cssText = `
-                color: white;
-                font-weight: 500;
-                font-size: 14px;
-            `;
-    }
-
-    const logoutBtn = userMenu.querySelector(".logout-btn");
-    if (logoutBtn) {
-      logoutBtn.style.cssText = `
-                background: none;
-                border: 1px solid rgba(255, 255, 255, 0.3);
-                color: white;
-                padding: 5px 10px;
-                border-radius: 3px;
-                cursor: pointer;
-                font-size: 12px;
-                transition: all 0.3s ease;
-            `;
-
-      logoutBtn.addEventListener("mouseenter", () => {
-        logoutBtn.style.backgroundColor = "rgba(255, 255, 255, 0.2)";
-      });
-
-      logoutBtn.addEventListener("mouseleave", () => {
-        logoutBtn.style.backgroundColor = "transparent";
-      });
-    }
   }
 
   // Setup logout handlers
@@ -172,9 +101,9 @@ class PageProtection {
   // Logout user
   logout() {
     // Clear user data
-    localStorage.removeItem("vcn_currentUser");
-    sessionStorage.removeItem("vcn_currentUser");
-    sessionStorage.removeItem("vcn_returnUrl");
+    localStorage.removeItem(STORAGE_KEYS.currentUser);
+    sessionStorage.removeItem(STORAGE_KEYS.currentUser);
+    sessionStorage.removeItem(STORAGE_KEYS.returnUrl);
 
     // Show logout message
     this.showLogoutMessage();
@@ -188,20 +117,9 @@ class PageProtection {
   // Show logout message
   showLogoutMessage() {
     const message = document.createElement("div");
-    message.className = "logout-message";
-    message.textContent = "You have been logged out successfully.";
-    message.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background-color: #d4edda;
-            color: #155724;
-            padding: 15px 20px;
-            border-radius: 5px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            z-index: 1000;
-            animation: slideInRight 0.3s ease-out;
-        `;
+    message.className = "toast";
+    message.setAttribute("role", "status");
+    message.textContent = "You have been logged out.";
 
     document.body.appendChild(message);
 
@@ -226,14 +144,14 @@ class PageProtection {
     };
 
     // Update in storage
-    const storageKey = localStorage.getItem("vcn_currentUser")
-      ? "vcn_currentUser"
+    const storageKey = localStorage.getItem(STORAGE_KEYS.currentUser)
+      ? STORAGE_KEYS.currentUser
       : null;
     if (storageKey) {
       localStorage.setItem(storageKey, JSON.stringify(this.currentUser));
     } else {
       sessionStorage.setItem(
-        "vcn_currentUser",
+        STORAGE_KEYS.currentUser,
         JSON.stringify(this.currentUser)
       );
     }
@@ -244,43 +162,15 @@ class PageProtection {
 
   // Update user in localStorage database
   updateUserInDatabase() {
-    const users = JSON.parse(localStorage.getItem("vcn_users") || "[]");
+    const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users) || "[]");
     const userIndex = users.findIndex((u) => u.id === this.currentUser.id);
 
     if (userIndex !== -1) {
       users[userIndex] = this.currentUser;
-      localStorage.setItem("vcn_users", JSON.stringify(users));
+      localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
     }
   }
 }
-
-// CSS for animations
-const style = document.createElement("style");
-style.textContent = `
-    @keyframes slideInRight {
-        from {
-            transform: translateX(100%);
-            opacity: 0;
-        }
-        to {
-            transform: translateX(0);
-            opacity: 1;
-        }
-    }
-
-    .user-menu {
-        position: relative;
-    }
-
-    .user-only {
-        display: none;
-    }
-
-    .guest-only {
-        display: block;
-    }
-`;
-document.head.appendChild(style);
 
 // Initialize page protection
 const pageProtection = new PageProtection();

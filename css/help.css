@@ -1,157 +1,146 @@
-/* Help Page Styles */
-.help-main {
-  max-width: 800px;
-  margin: 2rem auto;
-  padding: 0 1rem;
-  position: relative;
-  top: -50px;
+/* Help: command reference, tips, troubleshooting */
+
+.help-hero {
+  margin-bottom: var(--space-6);
+}
+
+.quick-start {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+.quick-start li {
+  padding: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.quick-start strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.quick-start .step-num {
+  display: block;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--accent);
 }
 
 .help-section {
-  margin: 2rem 0;
-  padding: 1.5rem;
-  background: var(--light-gray);
-  border-radius: 8px;
+  margin-top: var(--space-8);
 }
 
-.command-category {
-  margin: 1.5rem 0;
-  padding: 1rem;
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.help-section-head {
+  margin-bottom: var(--space-5);
 }
 
-.command-list {
-  list-style: none;
-  padding-left: 0;
+.command-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-3);
 }
 
-.command-list li {
-  padding: 0.8rem;
-  margin: 0.5rem 0;
-  background: var(--white);
-  border-left: 4px solid var(--yellow);
+.command-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
 }
 
-.command-example {
-  padding: 1rem;
-  margin: 1rem 0;
-  background: var(--white);
-  border-radius: 6px;
-  font-family: monospace;
+.command-card h3 {
+  font-size: var(--text-lg);
 }
 
-.command-badge {
-  background: var(--yellow);
-  color: var(--black);
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-  margin-right: 1rem;
+.command-card p {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
-.troubleshooting ul {
-  list-style: circle;
-  padding-left: 1.5rem;
+.command-card .chip-row {
+  margin-top: var(--space-2);
 }
 
-/* css/help.css */
-/* Ensure this is loaded AFTER your main stylesheet */
-
-/* Fix header spacing */
-header {
-  position: fixed;
-  top: 0;
-  width: 100%;
-  z-index: 1000;
-  background: var(--dark-gray);
+.tips {
+  display: grid;
+  gap: var(--space-3);
 }
 
-.help-main {
-  max-width: 800px;
-  margin: 6rem auto 2rem; /* Add top margin for fixed header */
-  padding: 0 1rem;
+.tips li {
+  position: relative;
+  padding-left: var(--space-5);
+  color: var(--text-muted);
 }
 
-/* Enhanced troubleshooting section */
-.troubleshooting {
-  background: var(--light-gray);
-  padding: 1.5rem;
-  border-radius: 8px;
-  margin-top: 2rem;
-  margin-bottom: 100px;
+.tips li::before {
+  content: "";
+  position: absolute;
+  top: 0.65em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
-.troubleshooting h3 {
-  color: var(--primary);
-  margin-bottom: 1rem;
+/* ---------- Troubleshooting ---------- */
+
+.faq {
+  border-top: 1px solid var(--border);
 }
 
-.troubleshooting ul {
-  list-style: circle;
-  padding-left: 1.5rem;
-  background: var(--white);
-  border-radius: 6px;
-  padding: 1.5rem;
-  margin: 1rem 0;
+.faq details {
+  border-bottom: 1px solid var(--border);
 }
 
-/* Add these new styles for optional sections */
-/* Voice Command Cheat Sheet */
-.command-cheatsheet {
-  margin: 2rem 0;
-  background: var(--white);
-  border-radius: 8px;
-  padding: 1.5rem;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-}
-
-.command-cheatsheet table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 1rem;
-}
-
-.command-cheatsheet th,
-.command-cheatsheet td {
-  padding: 1rem;
-  border: 1px solid var(--light-gray);
-  text-align: left;
-}
-
-.command-cheatsheet th {
-  background: var(--yellow);
-  color: var(--black);
-}
-
-/* Interactive Elements */
-.interactive-demo {
-  margin: 2rem 0;
-  padding: 1.5rem;
-  background: var(--light-gray);
-  border-radius: 8px;
-  text-align: center;
-}
-
-#tryCommand {
-  background: var(--yellow);
-  color: var(--black);
-  padding: 0.8rem 2rem;
-  border: none;
-  border-radius: 25px;
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  font-weight: 500;
   cursor: pointer;
-  font-weight: bold;
-  transition: transform 0.2s;
+  list-style: none;
 }
 
-#tryCommand:hover {
-  transform: scale(1.05);
+.faq summary::-webkit-details-marker {
+  display: none;
 }
 
-#demoFeedback {
-  margin-top: 1rem;
-  padding: 1rem;
-  background: var(--white);
-  border-radius: 6px;
-  min-height: 50px;
+.faq summary::after {
+  content: "+";
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  color: var(--text-faint);
+  transition: transform var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.faq details[open] summary::after {
+  transform: rotate(45deg);
+  color: var(--accent);
+}
+
+.faq details p {
+  padding-bottom: var(--space-4);
+  max-width: 64ch;
+  color: var(--text-muted);
+}
+
+.faq code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .quick-start {
+    grid-template-columns: 1fr;
+  }
+
+  .command-grid {
+    grid-template-columns: 1fr;
+  }
 }
