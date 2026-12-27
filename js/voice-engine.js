@@ -7,6 +7,31 @@
 // is disabled, but suggestion chips (and Voice.run) still execute commands.
 
 const Voice = (() => {
+  // ---------- Spoken numbers ----------
+
+  // Digits or words up to ninety-nine. Recognizers often write "two" as "to"
+  // and "four" as "for", so those count as numbers too.
+  const numberWords = { to: 2, too: 2, for: 4 };
+  "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen"
+    .split(" ")
+    .forEach((word, i) => (numberWords[word] = i + 1));
+  const tensWords = {};
+  "twenty thirty forty fifty sixty seventy eighty ninety"
+    .split(" ")
+    .forEach((word, i) => (tensWords[word] = (i + 2) * 10));
+
+  // Regex source with one capture group, for building command patterns
+  const NUMBER =
+    `(\\d+|(?:${Object.keys(tensWords).join("|")})(?:[ -](?:one|two|three|four|five|six|seven|eight|nine))?` +
+    `|${Object.keys(numberWords).join("|")})`;
+
+  function parseNumber(text) {
+    if (/^\d+$/.test(text)) return parseInt(text, 10);
+    return text
+      .split(/[ -]/)
+      .reduce((sum, word) => sum + (tensWords[word] ?? numberWords[word] ?? NaN), 0);
+  }
+
   const dock = document.querySelector("[data-voice-dock]");
 
   const inert = {
@@ -22,6 +47,8 @@ const Voice = (() => {
     toggle() {},
     isListening: () => false,
     commands: () => [],
+    NUMBER,
+    parseNumber,
   };
 
   if (!dock) return inert;
@@ -33,6 +60,7 @@ const Voice = (() => {
 
   const IDLE_PROMPT = "Tap the mic or press Space, then say a command.";
   const MAX_CHIPS = 5;
+  const RESUME_WITHIN_MS = 10000;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const pageCommands = [];
@@ -274,6 +302,7 @@ const Voice = (() => {
   function normalize(text) {
     return text
       .toLowerCase()
+      .replace(/’/g, "'")
       .replace(/[.,!?;:"“”]/g, "")
       .replace(/\s+/g, " ")
       .trim();
@@ -332,6 +361,7 @@ const Voice = (() => {
    * @param {string[]} [command.phrases] matched as whole words anywhere in it
    * @param {string} [command.hint] example shown as a suggestion chip; it
    *   must itself match this command
+   * @param {() => boolean} [command.when] hides the chip while it returns false
    * @param {(groups: string[], text: string) => string | {text: string, error?: boolean} | void} command.handler
    *   may return a reply for the caption; { error: true } shows it as a miss
    */
@@ -391,15 +421,27 @@ const Voice = (() => {
     );
   }
 
-  // Keeps listening on the next page if the user was talking
+  // Voice stays on across page changes, whether by command, link, or redirect.
+  // The timestamp keeps it from switching on again after a detour elsewhere.
+  function rememberListening() {
+    if (wantListening) sessionStorage.setItem(STORAGE_KEYS.voiceResume, String(Date.now()));
+  }
+
+  function resumeListening() {
+    const leftAt = Number(sessionStorage.getItem(STORAGE_KEYS.voiceResume));
+    sessionStorage.removeItem(STORAGE_KEYS.voiceResume);
+    if (Date.now() - leftAt > RESUME_WITHIN_MS) return;
+    resumedWithoutClick = true;
+    start();
+  }
+
   function navigate(url, label) {
     if (currentPage() === url) {
       reply("You're already here.");
       return;
     }
-    const keepListening = wantListening;
+    rememberListening();
     stop();
-    if (keepListening) sessionStorage.setItem(STORAGE_KEYS.voiceResume, "1");
     reply(`Opening ${label}…`);
     window.location.href = url;
   }
@@ -458,6 +500,8 @@ const Voice = (() => {
       "what do you sell",
       "show catalog",
       "view catalog",
+      "keep shopping",
+      "continue shopping",
     ],
     handler: () => navigate("products.html", "products"),
   });
@@ -483,9 +527,28 @@ const Voice = (() => {
       "view my items",
       "what's in my cart",
       "checkout",
+      "check out",
       "review cart",
     ],
     handler: () => navigate("cart.html", "your cart"),
+  });
+
+  addGlobal({
+    title: "Hear your total",
+    description: "How many items you have and what they cost.",
+    examples: ["what's my total", "how much is my cart"],
+    hint: "what's my total",
+    when: () => CartStore.count() > 0,
+    phrases: [
+      "my total",
+      "the total",
+      "cart total",
+      "total price",
+      "how much is my cart",
+      "how much is my order",
+      "how much do i owe",
+    ],
+    handler: () => CartStore.describe(),
   });
 
   addGlobal({
@@ -504,6 +567,20 @@ const Voice = (() => {
       "show commands",
     ],
     handler: () => navigate("help.html", "help"),
+  });
+
+  addGlobal({
+    title: "Sign in",
+    description: "Open the sign-in page. You need an account to check out.",
+    examples: ["sign in", "log in"],
+    hint: "sign in",
+    target: "login.html",
+    when: () => !isSignedIn(),
+    phrases: ["sign in", "log in", "login", "sign me in", "log me in"],
+    handler: () => {
+      if (isSignedIn()) return "You're already signed in.";
+      navigate("login.html", "sign in");
+    },
   });
 
   addGlobal({
@@ -533,6 +610,7 @@ const Voice = (() => {
 
   showPrompt(IDLE_PROMPT);
   scheduleChips();
+  CartStore.subscribe(scheduleChips);
 
   if (!recognition) {
     orb.disabled = true;
@@ -540,10 +618,17 @@ const Voice = (() => {
     orb.title = "Voice input needs Chrome or Edge";
     dock.dataset.state = "unsupported";
     showPrompt("Voice input needs Chrome or Edge. Tap a suggestion to try a command.");
-  } else if (sessionStorage.getItem(STORAGE_KEYS.voiceResume)) {
-    sessionStorage.removeItem(STORAGE_KEYS.voiceResume);
-    resumedWithoutClick = true;
-    start();
+  } else {
+    window.addEventListener("pagehide", () => {
+      rememberListening();
+      stop();
+    });
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) resumeListening();
+    });
+    // A protected page is about to redirect to the login page; resume there.
+    const redirecting = window.pageProtection && !window.pageProtection.isLoggedIn();
+    if (!redirecting) resumeListening();
   }
 
   return {
@@ -557,6 +642,8 @@ const Voice = (() => {
     toggle,
     isListening: () => wantListening,
     commands,
+    NUMBER,
+    parseNumber,
   };
 })();
 

@@ -105,24 +105,6 @@ function addProduct(product, quantity, card) {
 }
 
 // === Voice Commands ===
-const numberWords = {
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-};
-const spokenNumber = `(\\d+|${Object.keys(numberWords).join("|")})`;
-
-function parseSpokenNumber(input) {
-  return numberWords[input] ?? parseInt(input, 10);
-}
-
 // productNumber is the badge number of a currently visible product
 function addVisibleProduct(productNumber, qty) {
   const cards = getVisibleCards();
@@ -168,25 +150,21 @@ Voice.register({
   },
 });
 
-// "a1q2", "add 1 quantity 2"
+// "add 1 quantity 2", "add product three", "adding product number 2 quantity
+// four", "add 5 to my cart", and the compact "a1q2". Quantity defaults to 1.
 Voice.register({
   hint: "add 1 quantity 2",
-  patterns: [/^(?:a|add) ?(\d+) ?(?:q|quantity)? ?(\d+)$/],
-  handler: ([, product, qty]) =>
-    addVisibleProduct(parseInt(product, 10), parseInt(qty, 10)),
-});
-
-// "adding product number three", "adding product number 2 quantity four"
-Voice.register({
   patterns: [
     new RegExp(
-      `^adding product number ${spokenNumber}(?: quantity ${spokenNumber})?$`
+      `^(?:add|adding) (?:product |item )?(?:number )?${Voice.NUMBER}` +
+        `(?: (?:quantity |q ?)?${Voice.NUMBER})?(?: to (?:my |the )?cart)?$`
     ),
+    /^(?:a|add) ?(\d+)(?: ?(?:quantity|q) ?| )(\d+)$/,
   ],
-  handler: ([, product, qty]) =>
+  handler: ([, product, quantity]) =>
     addVisibleProduct(
-      parseSpokenNumber(product),
-      qty ? parseSpokenNumber(qty) : 1
+      Voice.parseNumber(product),
+      quantity ? Voice.parseNumber(quantity) : 1
     ),
 });
 
