@@ -41,6 +41,11 @@ const CartStore = (() => {
     save(items().filter((item) => item.id !== id));
   }
 
+  // Puts back a list previously returned by items()
+  function restore(list) {
+    save(list);
+  }
+
   function clear() {
     localStorage.removeItem(key);
     notify([]);
@@ -54,6 +59,14 @@ const CartStore = (() => {
 
   const formatPrice = (dollars) => `$${dollars.toFixed(2)}`;
 
+  // One-sentence summary for voice replies
+  function describe() {
+    const list = items();
+    if (list.length === 0) return "Your cart is empty.";
+    const n = count(list);
+    return `Your cart has ${n} item${n === 1 ? "" : "s"}, ${formatPrice(total(list))} in total.`;
+  }
+
   function subscribe(fn) {
     listeners.add(fn);
     return () => listeners.delete(fn);
@@ -63,5 +76,17 @@ const CartStore = (() => {
     if (e.key === key || e.key === null) notify();
   });
 
-  return { items, add, setQuantity, remove, clear, count, total, formatPrice, subscribe };
+  return {
+    items,
+    add,
+    setQuantity,
+    remove,
+    restore,
+    clear,
+    count,
+    total,
+    formatPrice,
+    describe,
+    subscribe,
+  };
 })();

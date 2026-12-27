@@ -1,5 +1,5 @@
 /* Assistant dock: suggestion chips, mic orb, and live caption bar.
-   States come from data-state on .dock (idle | listening | unsupported),
+   States come from data-state on .dock (idle | listening | speaking | unsupported),
    plus short-lived .is-understood / .is-missed flashes. */
 
 .dock {
@@ -10,7 +10,6 @@
   width: min(720px, 100% - 2rem);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -24,6 +23,8 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-2);
+  /* Padding, not a gap, so the pointer can travel from the bar to a chip */
+  padding-bottom: var(--space-3);
   transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease);
 }
 
@@ -31,9 +32,28 @@
   display: none;
 }
 
-.dock.is-compact .dock-chips {
+.dock.is-compact .dock-chips,
+.dock.is-covering:not([data-state="listening"], [data-state="speaking"]) .dock-chips {
   opacity: 0;
   transform: translateY(8px);
+  pointer-events: none;
+}
+
+.dock.dock.dock:is(:hover, :has(:focus-visible)) .dock-chips {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* Page content fades out behind the dock instead of being cut off by it */
+body::after {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 55;
+  height: 120px;
+  background: linear-gradient(transparent, var(--bg) 85%);
+  opacity: 0.85;
   pointer-events: none;
 }
 
@@ -120,6 +140,12 @@
 
 .dock[data-state="listening"] .mic-orb-ring {
   opacity: 0.75;
+}
+
+/* The mic is paused while a reply is read aloud */
+.dock[data-state="speaking"] .mic-orb {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* Without a live audio level (data-level), fall back to a steady pulse */
@@ -230,6 +256,11 @@
   display: none;
 }
 
+.dock-mute {
+  flex: none;
+  margin-inline: calc(var(--space-2) * -1);
+}
+
 .dock-hint {
   flex: none;
   display: flex;
@@ -261,6 +292,7 @@
 }
 
 @media print {
+  body::after,
   .dock {
     display: none;
   }

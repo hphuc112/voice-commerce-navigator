@@ -88,14 +88,6 @@ class PageProtection {
         this.logout();
       });
     });
-
-    // Handle logout keyboard shortcut (Ctrl+L)
-    document.addEventListener("keydown", (e) => {
-      if (e.ctrlKey && e.key === "l") {
-        e.preventDefault();
-        this.logout();
-      }
-    });
   }
 
   // Logout user

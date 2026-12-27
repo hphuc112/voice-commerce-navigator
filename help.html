@@ -59,7 +59,7 @@
           <div class="command-grid" data-global-commands></div>
         </section>
 
-        <section class="help-section" aria-labelledby="products-title">
+        <section class="help-section" aria-labelledby="products-title" data-commands-for="products.html">
           <div class="help-section-head">
             <h2 class="section-title" id="products-title">On the products page</h2>
             <p class="section-lede">
@@ -70,26 +70,27 @@
           <div class="command-grid">
             <article class="command-card card">
               <h3>Search</h3>
-              <p>Filter by name or keyword.</p>
+              <p>Any words from the name or keywords, in any order.</p>
               <div class="chip-row">
-                <span class="chip chip-say">search for shoes</span>
                 <span class="chip chip-say">search for blender</span>
+                <span class="chip chip-say">show me men's shoes</span>
               </div>
             </article>
             <article class="command-card card">
-              <h3>Add by number (short)</h3>
-              <p>Product number, then quantity from 1 to 5.</p>
+              <h3>Filter by price</h3>
+              <p>On its own or with a search. It works when you type, too.</p>
               <div class="chip-row">
+                <span class="chip chip-say">find shoes under $35</span>
+                <span class="chip chip-say">show me towels between $20 and $40</span>
+              </div>
+            </article>
+            <article class="command-card card">
+              <h3>Add to your cart</h3>
+              <p>Product number, then quantity from 1 to 5. Quantity defaults to 1.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">add 3 quantity 2</span>
+                <span class="chip chip-say">add product five</span>
                 <span class="chip chip-say">a1q2</span>
-                <span class="chip chip-say">add 3 quantity 1</span>
-              </div>
-            </article>
-            <article class="command-card card">
-              <h3>Add by number (natural)</h3>
-              <p>Numbers can be digits or words, one to ten. Quantity defaults to 1.</p>
-              <div class="chip-row">
-                <span class="chip chip-say">adding product number two</span>
-                <span class="chip chip-say">adding product number five quantity three</span>
               </div>
             </article>
             <article class="command-card card">
@@ -103,14 +104,83 @@
           </div>
         </section>
 
+        <section class="help-section" aria-labelledby="cart-title" data-commands-for="cart.html">
+          <div class="help-section-head">
+            <h2 class="section-title" id="cart-title">On the cart page</h2>
+            <p class="section-lede">Every item has a number here too.</p>
+          </div>
+          <div class="command-grid">
+            <article class="command-card card">
+              <h3>Change a quantity</h3>
+              <p>Item number, then the new quantity.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">change item 1 to 3</span>
+                <span class="chip chip-say">set item two quantity four</span>
+              </div>
+            </article>
+            <article class="command-card card">
+              <h3>Remove items</h3>
+              <p>One at a time, or everything at once.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">remove item 2</span>
+                <span class="chip chip-say">clear cart</span>
+              </div>
+            </article>
+            <article class="command-card card">
+              <h3>Undo</h3>
+              <p>Brings back your last voice change to the cart.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">undo</span>
+              </div>
+            </article>
+            <article class="command-card card">
+              <h3>Review and pay</h3>
+              <p>Hear what's in the cart, then place the order.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">read my cart</span>
+                <span class="chip chip-say">checkout</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="help-section" aria-labelledby="other-title">
+          <div class="help-section-head">
+            <h2 class="section-title" id="other-title">Signing in and receipts</h2>
+          </div>
+          <div class="command-grid">
+            <div data-commands-for="login.html">
+            <article class="command-card card">
+              <h3>On the sign-in page</h3>
+              <p>Use the demo account, or type your details and say the second one.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">use demo account</span>
+                <span class="chip chip-say">sign in</span>
+              </div>
+            </article>
+            </div>
+            <div data-commands-for="checkout.html">
+            <article class="command-card card">
+              <h3>After checkout</h3>
+              <p>Print your receipt, or go back for more.</p>
+              <div class="chip-row">
+                <span class="chip chip-say">print receipt</span>
+                <span class="chip chip-say">keep shopping</span>
+              </div>
+            </article>
+            </div>
+          </div>
+        </section>
+
         <section class="help-section" aria-labelledby="tips-title">
           <div class="help-section-head">
             <h2 class="section-title" id="tips-title">Good to know</h2>
           </div>
           <ul class="tips" role="list">
             <li>Commands run when the browser marks your phrase as final, usually right after you pause.</li>
+            <li>While voice is on, replies are read aloud and the mic pauses until they finish. Use the speaker button or say <q>mute</q> to turn that off.</li>
             <li>Listening restarts by itself after silence. Tap the orb or press Space to stop.</li>
-            <li>The chips above the caption bar are suggestions for the current page. Click one to run it.</li>
+            <li>The chips above the caption bar are suggestions for the current page. Click one to run it. If they're hidden, hover over the caption bar.</li>
             <li>Say <q>clear</q> to reset the caption bar.</li>
           </ul>
         </section>
@@ -139,8 +209,8 @@
               <summary>It hears me, but nothing happens</summary>
               <p>
                 Check the caption bar: if it shows <q>No command matched</q>, try
-                one of the phrasings on this page. Product commands only work on
-                the products page.
+                one of the phrasings on this page. Adding by number only works on
+                the products page, and changing items only works in the cart.
               </p>
             </details>
             <details>

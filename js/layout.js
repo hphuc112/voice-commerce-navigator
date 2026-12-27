@@ -75,15 +75,16 @@
 
   const dock = fromHtml(`
     <section class="dock" data-voice-dock data-state="idle" aria-label="Voice assistant">
-      <div class="dock-chips" data-voice-chips aria-label="Suggested commands"></div>
+      <div class="dock-chips" data-voice-chips role="group" aria-label="Suggested commands"></div>
       <div class="dock-bar">
         <button type="button" class="mic-orb" data-voice-toggle aria-pressed="false" aria-label="Turn on voice control">
           <span class="mic-orb-ring" aria-hidden="true"></span>${Icons.mic}
         </button>
-        <div class="dock-caption" aria-live="polite">
+        <div class="dock-caption">
           <p class="dock-heard is-placeholder" data-voice-heard></p>
-          <p class="dock-reply" data-voice-reply></p>
+          <p class="dock-reply" data-voice-reply aria-live="polite"></p>
         </div>
+        <button type="button" class="icon-btn dock-mute" data-voice-mute hidden></button>
         <span class="dock-hint"><kbd class="kbd">Space</kbd> to talk</span>
       </div>
     </section>`);
@@ -119,9 +120,36 @@
       if (Math.abs(y - lastScrollY) < 8) return;
       dock.classList.toggle("is-compact", y > lastScrollY && y > 80);
       lastScrollY = y;
+      queueCoverCheck();
     },
     { passive: true }
   );
+
+  // While voice is off, the chips also step aside when they'd sit on top of
+  // something clickable. Hovering or focusing the dock brings them back.
+  const chips = dock.querySelector("[data-voice-chips]");
+  let coverTimer;
+  function queueCoverCheck() {
+    clearTimeout(coverTimer);
+    coverTimer = setTimeout(() => {
+      const boxes = [...chips.children].map((chip) => chip.getBoundingClientRect());
+      const controls = document.querySelectorAll(
+        "main a, main button, main input, main select, main summary"
+      );
+      const covering = [...controls].some((control) => {
+        const c = control.getBoundingClientRect();
+        return boxes.some(
+          (b) => c.left < b.right && c.right > b.left && c.top < b.bottom && c.bottom > b.top
+        );
+      });
+      dock.classList.toggle("is-covering", covering);
+    }, 120);
+  }
+  // Runs when the chips render, and when the page's content or size changes
+  const coverObserver = new ResizeObserver(queueCoverCheck);
+  coverObserver.observe(chips);
+  coverObserver.observe(document.body);
+  window.addEventListener("resize", queueCoverCheck);
 
   // ---------- Cart badge ----------
 

@@ -63,6 +63,15 @@
   margin-top: var(--space-2);
 }
 
+/* Long examples wrap instead of overflowing on phones */
+.command-card .chip {
+  height: auto;
+  min-height: 2rem;
+  padding-block: 0.2rem;
+  white-space: normal;
+  text-align: left;
+}
+
 .tips {
   display: grid;
   gap: var(--space-3);

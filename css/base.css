@@ -15,6 +15,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + var(--space-4));
+  scroll-padding-bottom: var(--dock-clearance); /* focused controls stay clear of the dock */
 }
 
 body {
@@ -373,6 +374,11 @@ main {
   transition: color var(--dur) var(--ease);
 }
 
+.site-footer p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .site-footer a:hover {
   color: var(--accent);
 }
@@ -420,6 +426,13 @@ main {
 
   .site-account .btn span {
     display: none;
+  }
+}
+
+/* Short laptop screens: start higher so more fits above the dock */
+@media (max-height: 760px) {
+  .page {
+    padding-top: var(--space-5);
   }
 }
 

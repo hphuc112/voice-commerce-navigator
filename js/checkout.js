@@ -81,9 +81,14 @@ function renderNoOrder() {
 // page-protection.js is already redirecting signed-out visitors to the login
 // page; don't consume their cart while that happens.
 const signedIn = window.pageProtection.isLoggedIn();
-const order = signedIn ? placeOrder() ?? loadLastOrder() : null;
+const newOrder = signedIn ? placeOrder() : null;
+const order = newOrder ?? (signedIn ? loadLastOrder() : null);
 if (order) renderOrder(order);
 else if (signedIn) renderNoOrder();
+
+if (newOrder && Voice.isListening()) {
+  Voice.say(`Order confirmed. Your total is ${formatPrice(newOrder.total)}.`);
+}
 
 Voice.register({
   hint: "print receipt",

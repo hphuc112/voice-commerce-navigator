@@ -7,6 +7,38 @@
 // is disabled, but suggestion chips (and Voice.run) still execute commands.
 
 const Voice = (() => {
+  // ---------- Spoken numbers ----------
+
+  // Digits or words up to ninety-nine. Recognizers often write "two" as "to"
+  // and "four" as "for", so those count as numbers too.
+  const numberWords = { to: 2, too: 2, for: 4 };
+  "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen"
+    .split(" ")
+    .forEach((word, i) => (numberWords[word] = i + 1));
+  const tensWords = {};
+  "twenty thirty forty fifty sixty seventy eighty ninety"
+    .split(" ")
+    .forEach((word, i) => (tensWords[word] = (i + 2) * 10));
+
+  // Regex source with one capture group, for building command patterns
+  const NUMBER =
+    `(\\d+|(?:${Object.keys(tensWords).join("|")})(?:[ -](?:one|two|three|four|five|six|seven|eight|nine))?` +
+    `|${Object.keys(numberWords).join("|")})`;
+
+  function parseNumber(text) {
+    if (/^\d+$/.test(text)) return parseInt(text, 10);
+    return text
+      .split(/[ -]/)
+      .reduce((sum, word) => sum + (tensWords[word] ?? numberWords[word] ?? NaN), 0);
+  }
+
+  // "search for shoes", "find me a blender", "show me towels under $30". The
+  // looser verbs skip phrases that mean a page, like "show me my cart".
+  const SEARCH_PATTERNS = [
+    /^search(?: for)? (.+)$/,
+    /^(?:find|look for|show)(?: me)? (?!(?:(?:me|all|the|my|your|voice|shopping|main) )*(?:all|everything|products?|items|catalog|cart|bag|total|help|commands|home|homepage|menu|page)$)(.+)$/,
+  ];
+
   const dock = document.querySelector("[data-voice-dock]");
 
   const inert = {
@@ -14,6 +46,7 @@ const Voice = (() => {
     register() {},
     run() {},
     reply() {},
+    say() {},
     navigate(url) {
       window.location.href = url;
     },
@@ -22,6 +55,9 @@ const Voice = (() => {
     toggle() {},
     isListening: () => false,
     commands: () => [],
+    SEARCH_PATTERNS,
+    NUMBER,
+    parseNumber,
   };
 
   if (!dock) return inert;
@@ -30,9 +66,13 @@ const Voice = (() => {
   const heardEl = dock.querySelector("[data-voice-heard]");
   const replyEl = dock.querySelector("[data-voice-reply]");
   const chipsEl = dock.querySelector("[data-voice-chips]");
+  const muteButton = dock.querySelector("[data-voice-mute]");
 
-  const IDLE_PROMPT = "Tap the mic or press Space, then say a command.";
+  const IDLE_PROMPT = window.matchMedia("(pointer: coarse)").matches
+    ? "Tap the mic, then speak."
+    : "Tap the mic or press Space, then say a command.";
   const MAX_CHIPS = 5;
+  const RESUME_WITHIN_MS = 10000;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const pageCommands = [];
@@ -43,6 +83,9 @@ const Voice = (() => {
   // until the user turns voice off.
   let wantListening = false;
   let running = false;
+  // The reply being read aloud. The mic is paused meanwhile, so the app never
+  // hears itself.
+  let utterance = null;
   // Listening was resumed after a voice navigation, without a click on this page
   let resumedWithoutClick = false;
 
@@ -66,6 +109,12 @@ const Voice = (() => {
     replyEl.dataset.tone = tone;
   }
 
+  // Shows a reply and, while voice is on, reads it aloud
+  function say(message, tone = "ok") {
+    reply(message, tone);
+    speak(message);
+  }
+
   function clearCaption() {
     showPrompt(wantListening ? "Listening…" : IDLE_PROMPT);
     reply("");
@@ -80,13 +129,67 @@ const Voice = (() => {
     flashTimer = setTimeout(() => dock.classList.remove(className), 600);
   }
 
+  // ---------- Spoken replies ----------
+
+  const canSpeak = Boolean(recognition && window.speechSynthesis);
+  let muted = localStorage.getItem(STORAGE_KEYS.voiceMuted) === "1";
+  let speechTimeout;
+
+  function speak(message) {
+    if (!canSpeak || muted || !wantListening) return;
+    const text = message.replace(/ × /g, " ").replace(/["“”…]/g, "").trim();
+    if (!text) return;
+
+    const next = new SpeechSynthesisUtterance(text);
+    next.lang = "en-US";
+    // Ignore events from a reply that a newer one has already replaced
+    const done = () => {
+      if (utterance === next) finishSpeaking();
+    };
+    next.addEventListener("end", done);
+    next.addEventListener("error", done);
+
+    utterance = next;
+    recognition.abort();
+    updateOrb();
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(next);
+    // Browsers sometimes never report the end; don't leave the mic paused
+    clearTimeout(speechTimeout);
+    speechTimeout = setTimeout(done, 3000 + text.length * 120);
+  }
+
+  function finishSpeaking() {
+    if (!utterance) return;
+    utterance = null;
+    clearTimeout(speechTimeout);
+    window.speechSynthesis.cancel();
+    updateOrb();
+    if (wantListening) start();
+  }
+
+  function setMuted(next) {
+    muted = next;
+    localStorage.setItem(STORAGE_KEYS.voiceMuted, muted ? "1" : "0");
+    updateMuteButton();
+    if (muted) finishSpeaking();
+  }
+
+  function updateMuteButton() {
+    const label = muted ? "Turn on spoken replies" : "Turn off spoken replies";
+    muteButton.innerHTML = muted ? Icons.volumeOff : Icons.volume;
+    muteButton.setAttribute("aria-label", label);
+    muteButton.title = label;
+  }
+
   // ---------- Listening state ----------
 
   function start() {
     if (!recognition) return;
     wantListening = true;
     updateOrb();
-    if (!running) {
+    // The mic comes back by itself once the current reply has been read
+    if (!running && !utterance) {
       try {
         recognition.start();
       } catch (err) {
@@ -99,6 +202,7 @@ const Voice = (() => {
   function stop() {
     if (!recognition) return;
     wantListening = false;
+    finishSpeaking();
     updateOrb();
     recognition.stop();
     stopMeter();
@@ -109,7 +213,7 @@ const Voice = (() => {
   }
 
   function updateOrb() {
-    dock.dataset.state = wantListening ? "listening" : "idle";
+    dock.dataset.state = !wantListening ? "idle" : utterance ? "speaking" : "listening";
     orb.setAttribute("aria-pressed", String(wantListening));
     orb.setAttribute(
       "aria-label",
@@ -259,7 +363,7 @@ const Voice = (() => {
     const match = bestMatch(pageCommands, text) || bestMatch(globalCommands, text);
     if (!match) {
       flash("is-missed");
-      reply(`No command matched. Try "what can I say".`, "warn");
+      say(`No command matched. Try "what can I say".`, "warn");
       return;
     }
 
@@ -267,14 +371,15 @@ const Voice = (() => {
     const result = match.command.handler(match.groups, text);
     const failed = Boolean(result?.error);
     flash(failed ? "is-missed" : "is-understood");
-    if (typeof result === "string") reply(result);
-    else if (result?.text) reply(result.text, failed ? "warn" : "ok");
+    if (typeof result === "string") say(result);
+    else if (result?.text) say(result.text, failed ? "warn" : "ok");
   }
 
   function normalize(text) {
     return text
       .toLowerCase()
-      .replace(/[.,!?;:"“”]/g, "")
+      .replace(/’/g, "'")
+      .replace(/[,!?;:"“”]|\.(?!\d)/g, "") // keeps the point in "19.99"
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -332,6 +437,7 @@ const Voice = (() => {
    * @param {string[]} [command.phrases] matched as whole words anywhere in it
    * @param {string} [command.hint] example shown as a suggestion chip; it
    *   must itself match this command
+   * @param {() => boolean} [command.when] hides the chip while it returns false
    * @param {(groups: string[], text: string) => string | {text: string, error?: boolean} | void} command.handler
    *   may return a reply for the caption; { error: true } shows it as a miss
    */
@@ -391,15 +497,28 @@ const Voice = (() => {
     );
   }
 
-  // Keeps listening on the next page if the user was talking
+  // Voice stays on across page changes, whether by command, link, or redirect.
+  // The timestamp keeps it from switching on again after a detour elsewhere.
+  function rememberListening() {
+    if (wantListening) sessionStorage.setItem(STORAGE_KEYS.voiceResume, String(Date.now()));
+  }
+
+  function resumeListening() {
+    const leftAt = Number(sessionStorage.getItem(STORAGE_KEYS.voiceResume));
+    sessionStorage.removeItem(STORAGE_KEYS.voiceResume);
+    if (Date.now() - leftAt > RESUME_WITHIN_MS) return;
+    resumedWithoutClick = true;
+    start();
+    // Confirm where the user landed. Page scripts run after this, so a page
+    // can replace it with something more useful.
+    say(document.title.split(" · ")[0]);
+  }
+
+  // Returns a reply only when there's nowhere to go
   function navigate(url, label) {
-    if (currentPage() === url) {
-      reply("You're already here.");
-      return;
-    }
-    const keepListening = wantListening;
+    if (currentPage() === url) return "You're already here.";
+    rememberListening();
     stop();
-    if (keepListening) sessionStorage.setItem(STORAGE_KEYS.voiceResume, "1");
     reply(`Opening ${label}…`);
     window.location.href = url;
   }
@@ -458,8 +577,22 @@ const Voice = (() => {
       "what do you sell",
       "show catalog",
       "view catalog",
+      "keep shopping",
+      "continue shopping",
     ],
     handler: () => navigate("products.html", "products"),
+  });
+
+  // The products page replaces this with a search that doesn't reload
+  addGlobal({
+    title: "Search the catalog",
+    description: "By name, keyword, or price, from any page.",
+    examples: ["search for shoes", "find men's shirts", "show me towels under $30"],
+    hint: "search for shoes",
+    target: "products.html",
+    patterns: SEARCH_PATTERNS,
+    handler: ([, term]) =>
+      navigate(`products.html?q=${encodeURIComponent(term)}`, `results for “${term}”`),
   });
 
   addGlobal({
@@ -483,9 +616,52 @@ const Voice = (() => {
       "view my items",
       "what's in my cart",
       "checkout",
+      "check out",
       "review cart",
     ],
     handler: () => navigate("cart.html", "your cart"),
+  });
+
+  addGlobal({
+    title: "Hear your total",
+    description: "How many items you have and what they cost.",
+    examples: ["what's my total", "how much is my cart"],
+    hint: "what's my total",
+    when: () => CartStore.count() > 0,
+    phrases: [
+      "my total",
+      "the total",
+      "cart total",
+      "total price",
+      "how much is my cart",
+      "how much is my order",
+      "how much do i owe",
+    ],
+    handler: () => CartStore.describe(),
+  });
+
+  function scrollPage(options) {
+    window[options.by ? "scrollBy" : "scrollTo"]({
+      top: options.by ?? options.to,
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+  }
+
+  addGlobal({
+    title: "Scroll the page",
+    description: "Move around without touching the mouse.",
+    examples: ["scroll down", "scroll up", "back to top"],
+    patterns: [
+      /^(?:scroll|page|go) (down|up)$/,
+      /^(?:(?:scroll|go) )?(?:back )?to (?:the )?(top|bottom)$/,
+    ],
+    handler: ([, where]) => {
+      const step = window.innerHeight * 0.7;
+      if (where === "down") scrollPage({ by: step });
+      if (where === "up") scrollPage({ by: -step });
+      if (where === "top") scrollPage({ to: 0 });
+      if (where === "bottom") scrollPage({ to: document.documentElement.scrollHeight });
+    },
   });
 
   addGlobal({
@@ -507,6 +683,20 @@ const Voice = (() => {
   });
 
   addGlobal({
+    title: "Sign in",
+    description: "Open the sign-in page. You need an account to check out.",
+    examples: ["sign in", "log in"],
+    hint: "sign in",
+    target: "login.html",
+    when: () => !isSignedIn(),
+    phrases: ["sign in", "log in", "login", "sign me in", "log me in"],
+    handler: () => {
+      if (isSignedIn()) return "You're already signed in.";
+      return navigate("login.html", "sign in");
+    },
+  });
+
+  addGlobal({
     title: "Sign out",
     description: "Sign out of your account.",
     examples: ["log out", "sign out"],
@@ -522,6 +712,18 @@ const Voice = (() => {
   });
 
   addGlobal({
+    title: "Mute or unmute replies",
+    description: "Choose whether replies are read aloud. The caption always shows them.",
+    examples: ["mute", "unmute"],
+    patterns: [/^(un)?mute(?: replies| voice)?$/],
+    handler: ([, un]) => {
+      if (!canSpeak) return { error: true, text: "This browser can't read replies aloud." };
+      setMuted(!un);
+      return un ? "Replies are on." : "Replies are muted.";
+    },
+  });
+
+  addGlobal({
     title: "Clear the caption",
     description: "Reset what's shown in the voice bar.",
     examples: ["clear"],
@@ -533,6 +735,13 @@ const Voice = (() => {
 
   showPrompt(IDLE_PROMPT);
   scheduleChips();
+  CartStore.subscribe(scheduleChips);
+
+  if (canSpeak) {
+    updateMuteButton();
+    muteButton.hidden = false;
+    muteButton.addEventListener("click", () => setMuted(!muted));
+  }
 
   if (!recognition) {
     orb.disabled = true;
@@ -540,10 +749,17 @@ const Voice = (() => {
     orb.title = "Voice input needs Chrome or Edge";
     dock.dataset.state = "unsupported";
     showPrompt("Voice input needs Chrome or Edge. Tap a suggestion to try a command.");
-  } else if (sessionStorage.getItem(STORAGE_KEYS.voiceResume)) {
-    sessionStorage.removeItem(STORAGE_KEYS.voiceResume);
-    resumedWithoutClick = true;
-    start();
+  } else {
+    window.addEventListener("pagehide", () => {
+      rememberListening();
+      stop();
+    });
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) resumeListening();
+    });
+    // A protected page is about to redirect to the login page; resume there.
+    const redirecting = window.pageProtection && !window.pageProtection.isLoggedIn();
+    if (!redirecting) resumeListening();
   }
 
   return {
@@ -551,12 +767,16 @@ const Voice = (() => {
     register,
     run,
     reply,
+    say,
     navigate,
     start,
     stop,
     toggle,
     isListening: () => wantListening,
     commands,
+    SEARCH_PATTERNS,
+    NUMBER,
+    parseNumber,
   };
 })();
 

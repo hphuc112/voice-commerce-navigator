@@ -35,7 +35,7 @@ function createRow(item, index) {
     <span class="cart-row-number" title="Item number">${index + 1}</span>
     <div class="cart-row-media"><img alt="" /></div>
     <div class="cart-row-info">
-      <h3 class="cart-row-name"></h3>
+      <h2 class="cart-row-name"></h2>
       <p class="cart-row-unit">${formatPrice(item.price)} each</p>
     </div>
     <div class="stepper" role="group">
@@ -85,3 +85,114 @@ function renderSummary(items) {
 
 CartStore.subscribe(renderCart);
 renderCart();
+
+// === Voice Commands ===
+if (Voice.isListening()) Voice.say(CartStore.describe());
+
+// Items are named by the number shown on their row.
+const MAX_SPOKEN_QUANTITY = 99; // guards against misheard numbers
+const itemRef = `(?:the )?(?:item |product )?(?:number )?${Voice.NUMBER}`;
+const hasItems = () => CartStore.count() > 0;
+
+// The cart as it was before the last voice change. Any other change to the
+// cart makes it stale.
+let undoItems = null;
+CartStore.subscribe(() => (undoItems = null));
+
+function changeByVoice(change) {
+  const before = CartStore.items();
+  change();
+  undoItems = before;
+}
+
+// Calls fn with the item on row number `spoken`, or explains why it can't
+function withItem(spoken, fn) {
+  const items = CartStore.items();
+  if (items.length === 0) return { error: true, text: "Your cart is empty." };
+  const number = Voice.parseNumber(spoken);
+  const item = items[number - 1];
+  if (item) return fn(item);
+  return {
+    error: true,
+    text: `There's no item ${number}. Your cart has ${items.length} row${items.length === 1 ? "" : "s"}.`,
+  };
+}
+
+function removeByVoice(item) {
+  changeByVoice(() => CartStore.remove(item.id));
+  return `Removed ${item.name}. Say "undo" to bring it back.`;
+}
+
+// "checkout", "place my order"
+Voice.register({
+  hint: "checkout",
+  when: hasItems,
+  phrases: ["checkout", "check out", "place my order", "place order", "place the order"],
+  handler: () => {
+    if (!hasItems()) return { error: true, text: "Your cart is empty." };
+    return Voice.navigate("checkout.html", "checkout");
+  },
+});
+
+// "remove item 2"
+Voice.register({
+  hint: "remove item 1",
+  when: hasItems,
+  patterns: [new RegExp(`^(?:remove|delete) ${itemRef}$`)],
+  handler: ([, number]) => withItem(number, removeByVoice),
+});
+
+// "change item 1 to 3", "set item two quantity four"
+Voice.register({
+  hint: "change item 1 to 2",
+  when: hasItems,
+  patterns: [
+    new RegExp(
+      `^(?:change|set|update|make) (?:the )?(?:quantity of )?${itemRef} (?:quantity )?(?:(?:to|two|2) )?${Voice.NUMBER}$`
+    ),
+  ],
+  handler: ([, number, spokenQuantity]) =>
+    withItem(number, (item) => {
+      const quantity = Voice.parseNumber(spokenQuantity);
+      if (quantity === 0) return removeByVoice(item);
+      if (quantity > MAX_SPOKEN_QUANTITY) {
+        return { error: true, text: `Quantity must be ${MAX_SPOKEN_QUANTITY} or less.` };
+      }
+      changeByVoice(() => CartStore.setQuantity(item.id, quantity));
+      return `Changed ${item.name} to ${quantity}.`;
+    }),
+});
+
+// "clear cart", "remove everything"
+Voice.register({
+  patterns: [
+    /^(?:clear|empty)(?: the| my)? (?:cart|bag)$/,
+    /^(?:remove|delete) (?:everything|all|all items)$/,
+  ],
+  handler: () => {
+    if (!hasItems()) return "Your cart is already empty.";
+    changeByVoice(() => CartStore.clear());
+    return `Cart cleared. Say "undo" to bring it back.`;
+  },
+});
+
+// "undo" (the last voice change)
+Voice.register({
+  patterns: [/^undo(?: that| it)?$/],
+  handler: () => {
+    if (!undoItems) return { error: true, text: "There's nothing to undo." };
+    CartStore.restore(undoItems);
+    return "Undone.";
+  },
+});
+
+// "what's in my cart", "read my cart"
+Voice.register({
+  phrases: ["what's in my cart", "what is in my cart", "read my cart", "list my items"],
+  handler: () => {
+    const lines = CartStore.items().map(
+      (item, i) => `Item ${i + 1}: ${item.quantity} × ${item.name}.`
+    );
+    return [CartStore.describe(), ...lines].join(" ");
+  },
+});

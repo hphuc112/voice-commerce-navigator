@@ -287,3 +287,10 @@
     display: none;
   }
 }
+
+/* A stuck summary would keep Checkout behind the dock on short screens */
+@media (max-height: 760px) {
+  .cart-summary {
+    position: static;
+  }
+}
