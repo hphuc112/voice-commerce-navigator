@@ -32,6 +32,13 @@ const Voice = (() => {
       .reduce((sum, word) => sum + (tensWords[word] ?? numberWords[word] ?? NaN), 0);
   }
 
+  // "search for shoes", "find me a blender", "show me towels under $30". The
+  // looser verbs skip phrases that mean a page, like "show me my cart".
+  const SEARCH_PATTERNS = [
+    /^search(?: for)? (.+)$/,
+    /^(?:find|look for|show)(?: me)? (?!(?:(?:me|all|the|my|your|voice|shopping|main) )*(?:all|everything|products?|items|catalog|cart|bag|total|help|commands|home|homepage|menu|page)$)(.+)$/,
+  ];
+
   const dock = document.querySelector("[data-voice-dock]");
 
   const inert = {
@@ -48,6 +55,7 @@ const Voice = (() => {
     toggle() {},
     isListening: () => false,
     commands: () => [],
+    SEARCH_PATTERNS,
     NUMBER,
     parseNumber,
   };
@@ -369,7 +377,7 @@ const Voice = (() => {
     return text
       .toLowerCase()
       .replace(/’/g, "'")
-      .replace(/[.,!?;:"“”]/g, "")
+      .replace(/[,!?;:"“”]|\.(?!\d)/g, "") // keeps the point in "19.99"
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -573,6 +581,18 @@ const Voice = (() => {
     handler: () => navigate("products.html", "products"),
   });
 
+  // The products page replaces this with a search that doesn't reload
+  addGlobal({
+    title: "Search the catalog",
+    description: "By name, keyword, or price, from any page.",
+    examples: ["search for shoes", "find men's shirts", "show me towels under $30"],
+    hint: "search for shoes",
+    target: "products.html",
+    patterns: SEARCH_PATTERNS,
+    handler: ([, term]) =>
+      navigate(`products.html?q=${encodeURIComponent(term)}`, `results for “${term}”`),
+  });
+
   addGlobal({
     title: "Open your cart",
     description: "Review items and check out.",
@@ -616,6 +636,30 @@ const Voice = (() => {
       "how much do i owe",
     ],
     handler: () => CartStore.describe(),
+  });
+
+  function scrollPage(options) {
+    window[options.by ? "scrollBy" : "scrollTo"]({
+      top: options.by ?? options.to,
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+  }
+
+  addGlobal({
+    title: "Scroll the page",
+    description: "Move around without touching the mouse.",
+    examples: ["scroll down", "scroll up", "back to top"],
+    patterns: [
+      /^(?:scroll|page|go) (down|up)$/,
+      /^(?:(?:scroll|go) )?(?:back )?to (?:the )?(top|bottom)$/,
+    ],
+    handler: ([, where]) => {
+      const step = window.innerHeight * 0.7;
+      if (where === "down") scrollPage({ by: step });
+      if (where === "up") scrollPage({ by: -step });
+      if (where === "top") scrollPage({ to: 0 });
+      if (where === "bottom") scrollPage({ to: document.documentElement.scrollHeight });
+    },
   });
 
   addGlobal({
@@ -728,6 +772,7 @@ const Voice = (() => {
     toggle,
     isListening: () => wantListening,
     commands,
+    SEARCH_PATTERNS,
     NUMBER,
     parseNumber,
   };
