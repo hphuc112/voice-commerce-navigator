@@ -1,4 +1,4 @@
-/* Home: hero with a looping voice demo, study stats, how it works */
+/* Home: hero with a looping voice demo, how it works */
 
 .hero {
   position: relative;
@@ -224,34 +224,6 @@
   background: var(--accent);
 }
 
-/* ---------- Stats ---------- */
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding-top: var(--space-8);
-}
-
-.stat {
-  padding: var(--space-2) var(--space-6);
-  border-left: 1px solid var(--border-strong);
-}
-
-.stat-value {
-  font-family: var(--font-display);
-  font-size: clamp(2.75rem, 5vw, 4rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
-
-.stat-label {
-  margin-top: var(--space-3);
-  max-width: 28ch;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
 /* ---------- How it works ---------- */
 
 .steps {
@@ -308,10 +280,5 @@
   .hero-grid,
   .steps {
     grid-template-columns: 1fr;
-  }
-
-  .stats {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
   }
 }
