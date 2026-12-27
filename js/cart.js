@@ -35,7 +35,7 @@ function createRow(item, index) {
     <span class="cart-row-number" title="Item number">${index + 1}</span>
     <div class="cart-row-media"><img alt="" /></div>
     <div class="cart-row-info">
-      <h3 class="cart-row-name"></h3>
+      <h2 class="cart-row-name"></h2>
       <p class="cart-row-unit">${formatPrice(item.price)} each</p>
     </div>
     <div class="stepper" role="group">

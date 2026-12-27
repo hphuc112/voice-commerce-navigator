@@ -35,7 +35,7 @@ function createCard(product, index) {
     <div class="product-media"><img loading="lazy" /></div>
     <span class="product-number" title="Say this number">${index + 1}</span>
     <div class="product-body">
-      <h3 class="product-name"></h3>
+      <h2 class="product-name"></h2>
       <p class="product-price">${CartStore.formatPrice(product.priceCents / 100)}</p>
       <div class="product-actions">
         <select class="select quantity-select">

@@ -5,7 +5,7 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  padding: var(--space-8) var(--space-5);
+  padding: var(--space-5);
 }
 
 .auth-page::before {
@@ -19,7 +19,7 @@
 
 .auth-card {
   width: min(440px, 100%);
-  padding: var(--space-7) var(--space-6);
+  padding: var(--space-6);
   box-shadow: var(--shadow-lg);
 }
 

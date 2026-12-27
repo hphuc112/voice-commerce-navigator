@@ -68,7 +68,9 @@ const Voice = (() => {
   const chipsEl = dock.querySelector("[data-voice-chips]");
   const muteButton = dock.querySelector("[data-voice-mute]");
 
-  const IDLE_PROMPT = "Tap the mic or press Space, then say a command.";
+  const IDLE_PROMPT = window.matchMedia("(pointer: coarse)").matches
+    ? "Tap the mic, then speak."
+    : "Tap the mic or press Space, then say a command.";
   const MAX_CHIPS = 5;
   const RESUME_WITHIN_MS = 10000;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
